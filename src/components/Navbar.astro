@@ -1,0 +1,153 @@
+---
+const navItems = [
+  { href: "/#about", en: "About", tr: "Hakkımda" },
+  { href: "/#experience", en: "Experience", tr: "Deneyim" },
+  { href: "/#projects", en: "Projects", tr: "Projeler" },
+  { href: "/#skills", en: "Skills", tr: "Yetenekler" },
+  { href: "/#education", en: "Education", tr: "Eğitim" },
+];
+---
+
+<header
+  id="site-header"
+  class="no-print fixed top-0 inset-x-0 z-50 transition-all duration-200 border-b border-transparent"
+>
+  <div class="max-w-6xl mx-auto px-5 sm:px-8 h-16 flex items-center justify-between gap-4">
+    <a
+      href="/"
+      class="flex items-center gap-2.5 font-mono text-sm font-semibold tracking-tight text-zinc-900 dark:text-zinc-100 hover:text-purple-600 dark:hover:text-purple-400 transition-colors"
+    >
+      <span
+        class="inline-flex h-7 w-7 items-center justify-center rounded-lg bg-zinc-900 dark:bg-zinc-100 text-zinc-50 dark:text-zinc-900 text-xs font-bold ring-1 ring-purple-500/40"
+      >
+        BY
+      </span>
+      <span class="hidden sm:inline">baha.is-a.dev</span>
+    </a>
+
+    <nav aria-label="Primary" class="hidden md:flex items-center gap-6 text-sm">
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          class="text-zinc-600 dark:text-zinc-400 hover:text-zinc-950 dark:hover:text-white transition-colors font-medium"
+        >
+          <span data-i18n="en">{item.en}</span>
+          <span data-i18n="tr">{item.tr}</span>
+        </a>
+      ))}
+    </nav>
+
+    <div class="flex items-center gap-2">
+      <div
+        role="group"
+        aria-label="Language"
+        class="inline-flex items-center p-0.5 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 font-mono text-[11px] font-medium"
+      >
+        <button
+          type="button"
+          data-lang-btn="en"
+          aria-pressed="true"
+          class="px-2 py-1 rounded-md transition-colors cursor-pointer"
+        >
+          EN
+        </button>
+        <button
+          type="button"
+          data-lang-btn="tr"
+          aria-pressed="false"
+          class="px-2 py-1 rounded-md transition-colors cursor-pointer"
+        >
+          TR
+        </button>
+      </div>
+
+      <button
+        type="button"
+        data-theme-toggle
+        aria-label="Toggle color theme"
+        class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 text-zinc-700 dark:text-zinc-300 hover:border-purple-500/50 hover:text-purple-600 dark:hover:text-purple-400 transition-colors cursor-pointer"
+      >
+        <svg class="h-4 w-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="4" />
+          <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+        </svg>
+        <svg class="h-4 w-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" />
+        </svg>
+      </button>
+
+      <a
+        href="/cv"
+        class="inline-flex items-center gap-1.5 h-8 px-3 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-xs font-mono font-medium transition-colors shadow-sm shadow-purple-900/20"
+      >
+        <span>CV</span>
+      </a>
+
+      <button
+        type="button"
+        id="mobile-menu-btn"
+        aria-label="Toggle navigation menu"
+        aria-expanded="false"
+        aria-controls="mobile-menu"
+        class="md:hidden inline-flex h-8 w-8 items-center justify-center rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white/70 dark:bg-zinc-900/70 text-zinc-700 dark:text-zinc-300 cursor-pointer"
+      >
+        <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M4 6h16M4 12h16M4 18h16" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <div
+    id="mobile-menu"
+    class="hidden md:hidden border-t border-zinc-200 dark:border-zinc-800 bg-zinc-50/95 dark:bg-[#09090b]/95 backdrop-blur-md"
+  >
+    <nav aria-label="Mobile" class="max-w-6xl mx-auto px-5 py-3 flex flex-col gap-1">
+      {navItems.map((item) => (
+        <a
+          href={item.href}
+          class="mobile-nav-link px-3 py-2 rounded-lg text-sm font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-200/60 dark:hover:bg-zinc-800/60 transition-colors"
+        >
+          <span data-i18n="en">{item.en}</span>
+          <span data-i18n="tr">{item.tr}</span>
+        </a>
+      ))}
+    </nav>
+  </div>
+</header>
+
+<script is:inline>
+  (() => {
+    const header = document.getElementById("site-header");
+    const menuBtn = document.getElementById("mobile-menu-btn");
+    const menu = document.getElementById("mobile-menu");
+
+    const onScroll = () => {
+      if (!header) return;
+      const scrolled = window.scrollY > 24;
+      header.classList.toggle("bg-zinc-50/80", scrolled);
+      header.classList.toggle("dark:bg-[#09090b]/80", scrolled);
+      header.classList.toggle("backdrop-blur-md", scrolled);
+      header.classList.toggle("border-zinc-200/80", scrolled);
+      header.classList.toggle("dark:border-zinc-800/80", scrolled);
+      header.classList.toggle("border-transparent", !scrolled);
+    };
+
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+
+    menuBtn?.addEventListener("click", () => {
+      if (!menu) return;
+      const isOpen = !menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", isOpen);
+      menuBtn.setAttribute("aria-expanded", String(!isOpen));
+    });
+
+    document.querySelectorAll(".mobile-nav-link").forEach((link) => {
+      link.addEventListener("click", () => {
+        menu?.classList.add("hidden");
+        menuBtn?.setAttribute("aria-expanded", "false");
+      });
+    });
+  })();
+</script>
