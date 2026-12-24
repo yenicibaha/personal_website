@@ -83,13 +83,13 @@ export const projects: Project[] = [
   {
     name: "Zeytin",
     text: {
-      en: "An app that sells end-of-day food from shops in Izmir as discounted surprise bags. In development; the website is live.",
-      tr: "İzmir'deki dükkânların gün sonu ürünlerini indirimli sürpriz paketlerle sunan uygulama. Geliştirme aşamasında, tanıtım sitesi yayında.",
+      en: "An app that sells end-of-day food from shops in Izmir as discounted surprise bags. Live on the App Store.",
+      tr: "İzmir'deki dükkânların gün sonu ürünlerini indirimli sürpriz paketlerle sunan uygulama. App Store'da yayında.",
     },
     tech: "Flutter, Firebase, TypeScript",
     image: zeytin,
     alt: { en: "Zeytin website cover", tr: "Zeytin sitesinin kapağı" },
-    live: { url: "https://zeytin.app", label: site },
+    live: { url: "https://apps.apple.com/tr/app/zeytin/id6844500250", label: store },
   },
   {
     name: "23.59 PARTY",
@@ -152,7 +152,7 @@ const lead: Text = { en: "Co-Founder, Technical Lead", tr: "Kurucu Ortak, Teknik
 
 export const jobs: Job[] = [
   {
-    company: "Zeytin", url: "https://zeytin.app", role: lead, from: "11/2026",
+    company: "Zeytin", url: "https://apps.apple.com/tr/app/zeytin/id6844500250", role: lead, from: "11/2026",
     text: {
       en: "I build the Flutter app and the Firebase backend: reservations, QR pickup, security rules and tests.",
       tr: "Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim, güvenlik kuralları ve testler.",
