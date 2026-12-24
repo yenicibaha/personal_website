@@ -1,7 +1,9 @@
 import type { ImageMetadata } from "astro";
+import cyprusgo from "../assets/cyprusgo.png";
+import zeytin from "../assets/zeytin.png";
 import party from "../assets/party.webp";
 import birakgez from "../assets/birakgez.png";
-import yuzdekacbiz from "../assets/yuzdekacbiz.png";
+import knowmyboo from "../assets/knowmyboo.png";
 
 export type Lang = "en" | "tr";
 type Text = Record<Lang, string>;
@@ -68,6 +70,28 @@ const store: Text = { en: "App Store", tr: "App Store" };
 
 export const projects: Project[] = [
   {
+    name: "CyprusGO",
+    text: {
+      en: "City buses, intercity routes, campus shuttles and taxis in Cyprus in one app. Maps and timetables work offline. I lead the technical side as co-founder.",
+      tr: "Kıbrıs'taki belediye otobüsleri, şehirler arası hatlar, kampüs servisleri ve taksiler tek uygulamada. Harita ve saatler çevrimdışı çalışıyor. Kurucu ortak olarak teknik tarafı yönetiyorum.",
+    },
+    tech: "Flutter, Dart, OpenStreetMap",
+    image: cyprusgo,
+    alt: { en: "CyprusGO screens: travel map, intercity buses and a bus timetable", tr: "CyprusGO ekranları: gezi haritası, şehirler arası otobüsler ve sefer saatleri" },
+    live: { url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", label: store },
+  },
+  {
+    name: "Zeytin",
+    text: {
+      en: "An app that sells end-of-day food from shops in Izmir as discounted surprise bags. In development; the website is live.",
+      tr: "İzmir'deki dükkânların gün sonu ürünlerini indirimli sürpriz paketlerle sunan uygulama. Geliştirme aşamasında, tanıtım sitesi yayında.",
+    },
+    tech: "Flutter, Firebase, TypeScript",
+    image: zeytin,
+    alt: { en: "Zeytin website cover", tr: "Zeytin sitesinin kapağı" },
+    live: { url: "https://zeytin.app", label: site },
+  },
+  {
     name: "23.59 PARTY",
     text: {
       en: "A New Year's Eve party in the browser with 15 real-time multiplayer 3D games. The server and the browser share the same physics code.",
@@ -92,15 +116,15 @@ export const projects: Project[] = [
     code: "https://github.com/yenicibaha/birakgez",
   },
   {
-    name: "Yüzde Kaç Biz?",
+    name: "Know My BOO!",
     text: {
       en: "A quiz for two phones in 11 languages. Live rooms are end-to-end encrypted, and the chat report runs entirely on the device.",
       tr: "İki telefonla oynanan, 11 dilli bir test. Canlı odalar uçtan uca şifreli, sohbet raporu tamamen cihazda çalışıyor.",
     },
     tech: "JavaScript, Web Crypto, Node.js, Docker",
-    image: yuzdekacbiz,
-    alt: { en: "Yüzde Kaç Biz? cover", tr: "Yüzde Kaç Biz? kapağı" },
-    live: { url: "https://yuzdekacbiz.92-5-50-141.sslip.io", label: demo },
+    image: knowmyboo,
+    alt: { en: "Know My BOO! cover", tr: "Know My BOO! kapağı" },
+    live: { url: "https://knowmyboo.com", label: site },
     code: "https://github.com/yenicibaha/yuzdekacbiz",
   },
   {
@@ -130,15 +154,15 @@ export const jobs: Job[] = [
   {
     company: "Zeytin", url: "https://zeytin.app", role: lead, from: "11/2026",
     text: {
-      en: "A surprise-bag food rescue app for Izmir. I build the Flutter app and the Firebase backend: reservations, QR pickup, security rules and tests.",
-      tr: "İzmir için sürpriz paket ve gıda kurtarma uygulaması. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim, güvenlik kuralları ve testler.",
+      en: "I build the Flutter app and the Firebase backend: reservations, QR pickup, security rules and tests.",
+      tr: "Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim, güvenlik kuralları ve testler.",
     },
   },
   {
     company: "CyprusGO", url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", role: lead, from: "12/2024",
     text: {
-      en: "Buses, intercity routes, shuttles and taxis in Cyprus in one Flutter app with offline maps. Released on the App Store.",
-      tr: "Kıbrıs'taki otobüs, şehirler arası hat, servis ve taksileri çevrimdışı haritalarla tek Flutter uygulamasında topluyor. App Store'da yayında.",
+      en: "I own the architecture, offline maps, UX and task planning of the Flutter app, and took it to the App Store.",
+      tr: "Flutter uygulamasının mimarisini, çevrimdışı haritalarını, arayüzünü ve iş planını yönetiyorum; uygulamayı App Store'da yayınladım.",
     },
   },
   {

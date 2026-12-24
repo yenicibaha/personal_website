@@ -43,6 +43,8 @@ const person = {
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={abs(path)} />
+    <meta property="og:image" content={abs("/og.png")} />
+    <meta name="twitter:card" content="summary_large_image" />
     <script type="application/ld+json" set:html={JSON.stringify(person)} />
     <script is:inline>
       try { const t = localStorage.getItem("theme"); if (t) document.documentElement.dataset.theme = t; } catch {}
