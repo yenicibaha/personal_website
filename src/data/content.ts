@@ -1,0 +1,199 @@
+import type { ImageMetadata } from "astro";
+import party from "../assets/party.webp";
+import birakgez from "../assets/birakgez.png";
+import yuzdekacbiz from "../assets/yuzdekacbiz.png";
+
+export type Lang = "en" | "tr";
+type Text = Record<Lang, string>;
+
+export const links = {
+  email: "yenicibaha@gmail.com",
+  github: "https://github.com/yenicibaha",
+  linkedin: "https://www.linkedin.com/in/bahayenici",
+  cv: "/Baha-Yenici-CV.pdf",
+};
+
+export const ui = {
+  en: {
+    title: "Baha Yenici – Computer Engineering student, mobile and full-stack developer",
+    description:
+      "Baha Yenici is a 4th-year Computer Engineering student building mobile, web and AI products with Flutter, React, Node.js and Python. Open to a long-term software engineering internship.",
+    intro:
+      "I am a 4th-year Computer Engineering student at Eastern Mediterranean University. I build mobile, web and AI products, and I am co-founder and technical lead of CyprusGO and Zeytin.",
+    looking: "I am looking for a long-term software engineering internship. Izmir / Famagusta.",
+    cv: "Download CV",
+    projects: "Projects",
+    experience: "Experience",
+    skills: "Skills",
+    education: "Education",
+    contact: "Contact",
+    contactText: "The quickest way to reach me is email.",
+    code: "Code",
+    theme: "Change theme",
+    present: "Present",
+  },
+  tr: {
+    title: "Baha Yenici – Bilgisayar Mühendisliği öğrencisi, mobil ve full-stack geliştirici",
+    description:
+      "Baha Yenici, Flutter, React, Node.js ve Python ile mobil, web ve yapay zekâ ürünleri geliştiren 4. sınıf Bilgisayar Mühendisliği öğrencisi. Uzun dönem yazılım mühendisliği stajı arıyor.",
+    intro:
+      "Doğu Akdeniz Üniversitesi'nde 4. sınıf Bilgisayar Mühendisliği öğrencisiyim. Mobil, web ve yapay zekâ ürünleri geliştiriyorum. CyprusGO ve Zeytin'in kurucu ortağı ve teknik lideriyim.",
+    looking: "Uzun dönem yazılım mühendisliği stajı arıyorum. İzmir / Gazimağusa.",
+    cv: "CV'yi indir",
+    projects: "Projeler",
+    experience: "Deneyim",
+    skills: "Beceriler",
+    education: "Eğitim",
+    contact: "İletişim",
+    contactText: "Bana en hızlı e-posta ile ulaşabilirsiniz.",
+    code: "Kod",
+    theme: "Temayı değiştir",
+    present: "Günümüz",
+  },
+};
+
+interface Project {
+  name: string;
+  text: Text;
+  tech: string;
+  image?: ImageMetadata;
+  alt?: Text;
+  live?: { url: string; label: Text };
+  code?: string;
+}
+
+const site: Text = { en: "Website", tr: "Site" };
+const demo: Text = { en: "Live demo", tr: "Canlı demo" };
+const store: Text = { en: "App Store", tr: "App Store" };
+
+export const projects: Project[] = [
+  {
+    name: "23.59 PARTY",
+    text: {
+      en: "A New Year's Eve party in the browser with 15 real-time multiplayer 3D games. The server and the browser share the same physics code.",
+      tr: "Tarayıcıda çalışan, 15 gerçek zamanlı çok oyunculu 3D oyun içeren yılbaşı partisi. Sunucu ve tarayıcı aynı fizik kodunu kullanıyor.",
+    },
+    tech: "Node.js, WebSocket, SQLite, three.js",
+    image: party,
+    alt: { en: "Chained country balls on a snowy course", tr: "Karlı parkurda zincirli ülke topları" },
+    live: { url: "https://2359.party", label: site },
+    code: "https://github.com/yenicibaha/midnighthop",
+  },
+  {
+    name: "BırakGez",
+    text: {
+      en: "A luggage storage marketplace: a map-based web app, a Flutter app and the server behind both. Built as a portfolio project with demo shops.",
+      tr: "Bavul emanet pazaryeri: harita tabanlı web uygulaması, Flutter uygulaması ve ikisinin sunucusu. Demo dükkânlarla hazırlanmış bir portfolyo projesi.",
+    },
+    tech: "Flutter, Node.js, SQLite, MapLibre",
+    image: birakgez,
+    alt: { en: "Map of partner shops with daily prices", tr: "Günlük fiyatlarıyla dükkân haritası" },
+    live: { url: "https://birakgez.92-5-50-141.sslip.io", label: demo },
+    code: "https://github.com/yenicibaha/birakgez",
+  },
+  {
+    name: "Yüzde Kaç Biz?",
+    text: {
+      en: "A quiz for two phones in 11 languages. Live rooms are end-to-end encrypted, and the chat report runs entirely on the device.",
+      tr: "İki telefonla oynanan, 11 dilli bir test. Canlı odalar uçtan uca şifreli, sohbet raporu tamamen cihazda çalışıyor.",
+    },
+    tech: "JavaScript, Web Crypto, Node.js, Docker",
+    image: yuzdekacbiz,
+    alt: { en: "Yüzde Kaç Biz? cover", tr: "Yüzde Kaç Biz? kapağı" },
+    live: { url: "https://yuzdekacbiz.92-5-50-141.sslip.io", label: demo },
+    code: "https://github.com/yenicibaha/yuzdekacbiz",
+  },
+  {
+    name: "AJANS",
+    text: {
+      en: "A tool that coordinates several AI agents on one codebase, with a task queue, model routing, a QA gate and a live dashboard.",
+      tr: "Birden fazla yapay zekâ ajanını tek bir kod tabanında yöneten araç: görev kuyruğu, model yönlendirme, kalite kontrolü ve canlı panel.",
+    },
+    tech: "Python, Node.js",
+    code: "https://github.com/yenicibaha/ajans",
+  },
+];
+
+interface Job {
+  company: string;
+  url: string;
+  role: Text;
+  from: string;
+  to?: string;
+  text: Text;
+}
+
+const intern = { app: { en: "App Development Intern", tr: "Mobil Geliştirme Stajyeri" }, full: { en: "Full Stack Development Intern", tr: "Full Stack Geliştirme Stajyeri" } };
+const lead: Text = { en: "Co-Founder, Technical Lead", tr: "Kurucu Ortak, Teknik Lider" };
+
+export const jobs: Job[] = [
+  {
+    company: "Zeytin", url: "https://zeytin.app", role: lead, from: "11/2026",
+    text: {
+      en: "A surprise-bag food rescue app for Izmir. I build the Flutter app and the Firebase backend: reservations, QR pickup, security rules and tests.",
+      tr: "İzmir için sürpriz paket ve gıda kurtarma uygulaması. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim, güvenlik kuralları ve testler.",
+    },
+  },
+  {
+    company: "CyprusGO", url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", role: lead, from: "12/2024",
+    text: {
+      en: "Buses, intercity routes, shuttles and taxis in Cyprus in one Flutter app with offline maps. Released on the App Store.",
+      tr: "Kıbrıs'taki otobüs, şehirler arası hat, servis ve taksileri çevrimdışı haritalarla tek Flutter uygulamasında topluyor. App Store'da yayında.",
+    },
+  },
+  {
+    company: "Nosyon Design Innovation", url: "https://www.nosyon.com.tr", role: { en: "Software Engineer", tr: "Yazılım Mühendisi" }, from: "07/2026", to: "10/2026",
+    text: {
+      en: "Built an LLM-based platform that turns industrial design input into technical briefs, with Python, FastAPI, LangChain, LangGraph and PostgreSQL.",
+      tr: "Endüstriyel tasarım girdilerini teknik brief'e dönüştüren LLM tabanlı platformu Python, FastAPI, LangChain, LangGraph ve PostgreSQL ile geliştirdim.",
+    },
+  },
+  {
+    company: "NeoOne Technology", url: "https://neoonetech.com", role: intern.app, from: "06/2026", to: "09/2026",
+    text: {
+      en: "Developed a Flutter travel app with live border-crossing traffic and alternative routes, and a Maestro end-to-end test suite with 30+ scenarios.",
+      tr: "Canlı sınır kapısı trafiği ve alternatif rota sunan Flutter seyahat uygulamasını ve 30'dan fazla senaryolu Maestro uçtan uca test süitini geliştirdim.",
+    },
+  },
+  {
+    company: "Nosyon Design Innovation", url: "https://www.nosyon.com.tr", role: intern.full, from: "07/2025", to: "09/2025",
+    text: {
+      en: "Built the company website with React and Strapi CMS, and managed its server, DNS and SEO.",
+      tr: "Şirketin web sitesini React ve Strapi CMS ile geliştirdim; sunucu, DNS ve SEO işlerini yönettim.",
+    },
+  },
+  {
+    company: "Twinleon Software", url: "https://www.twinleon.com/tr", role: intern.full, from: "07/2024", to: "09/2024",
+    text: {
+      en: "Built a charity website and its admin panel with React, Strapi and PostgreSQL.",
+      tr: "Bir hayır kurumunun web sitesini ve yönetim panelini React, Strapi ve PostgreSQL ile geliştirdim.",
+    },
+  },
+  {
+    company: "Innolife Mechatronics", url: "https://apps.apple.com/tr/app/orionled/id6670503904", role: intern.app, from: "07/2024", to: "08/2024",
+    text: {
+      en: "Developed OrionLed, a React Native app that controls aquarium lighting over Wi-Fi.",
+      tr: "Akvaryum aydınlatmasını Wi-Fi üzerinden yöneten React Native uygulaması OrionLed'i geliştirdim.",
+    },
+  },
+  {
+    company: "NeoOne Technology", url: "https://neoonetech.com", role: { en: "Web Development Intern", tr: "Web Geliştirme Stajyeri" }, from: "06/2024", to: "07/2024",
+    text: {
+      en: "Compared JavaScript pivot table libraries and integrated the chosen one into a reporting product.",
+      tr: "JavaScript pivot tablo kütüphanelerini karşılaştırdım ve seçileni raporlama ürününe entegre ettim.",
+    },
+  },
+];
+
+export const skills: [Text, string][] = [
+  [{ en: "Languages", tr: "Diller" }, "JavaScript, TypeScript, Dart, Python, SQL"],
+  [{ en: "Mobile and web", tr: "Mobil ve web" }, "Flutter, React Native, React, Node.js, Express.js, FastAPI, Strapi"],
+  [{ en: "Data and cloud", tr: "Veri ve bulut" }, "PostgreSQL, MongoDB, SQLite, Firebase, Docker, Cloudflare"],
+  [{ en: "AI and testing", tr: "Yapay zekâ ve test" }, "LangChain, LangGraph, Maestro, GitHub Actions"],
+];
+
+export const education = {
+  school: { en: "Eastern Mediterranean University", tr: "Doğu Akdeniz Üniversitesi" } as Text,
+  text: { en: "B.Sc. Computer Engineering, CGPA 3.05/4.00", tr: "Bilgisayar Mühendisliği Lisans, GNO 3,05/4,00" } as Text,
+  dates: "09/2023 – 06/2027",
+};

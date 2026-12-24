@@ -1,0 +1,94 @@
+---
+import { Image } from "astro:assets";
+import Layout from "../layouts/Layout.astro";
+import { education, jobs, links, projects, skills, ui, type Lang } from "../data/content";
+
+const { lang } = Astro.props as { lang: Lang };
+const t = ui[lang];
+---
+
+<Layout lang={lang} title={t.title} description={t.description} path={lang === "en" ? "/" : "/tr/"}>
+  <header class="top">
+    <nav>
+      <a href="#projects">{t.projects}</a>
+      <a href="#experience">{t.experience}</a>
+      <a href="#contact">{t.contact}</a>
+    </nav>
+    <div>
+      {lang === "en" ? <a href="/tr/" lang="tr" hreflang="tr">Türkçe</a> : <a href="/" lang="en" hreflang="en">English</a>}
+      <button type="button" id="theme" aria-label={t.theme} title={t.theme}>◐</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="intro">
+      <h1>Baha Yenici</h1>
+      <p class="lead">{t.intro}</p>
+      <p>{t.looking}</p>
+      <p class="links">
+        <a class="button" href={links.cv}>{t.cv}</a>
+        <a href={links.github}>GitHub</a>
+        <a href={links.linkedin}>LinkedIn</a>
+        <a href={`mailto:${links.email}`}>{links.email}</a>
+      </p>
+    </section>
+
+    <section id="projects">
+      <h2>{t.projects}</h2>
+      {projects.map((p) => (
+        <article class:list={["project", { plain: !p.image }]}>
+          {p.image && <Image src={p.image} alt={p.alt![lang]} width={560} height={350} fit="cover" position="top" />}
+          <div>
+            <h3>{p.name}</h3>
+            <p>{p.text[lang]}</p>
+            <p class="muted">{p.tech}</p>
+            <p class="links">
+              {p.live && <a href={p.live.url} aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
+              {p.code && <a href={p.code} aria-label={`${p.name}: ${t.code}`}>{t.code}</a>}
+            </p>
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <section id="experience">
+      <h2>{t.experience}</h2>
+      {jobs.map((j) => (
+        <article class="row">
+          <p class="muted">{j.from} – {j.to ?? t.present}</p>
+          <div>
+            <h3>{j.role[lang]}, <a href={j.url}>{j.company}</a></h3>
+            <p>{j.text[lang]}</p>
+          </div>
+        </article>
+      ))}
+    </section>
+
+    <section>
+      <h2>{t.education}</h2>
+      <div class="row">
+        <p class="muted">{education.dates}</p>
+        <div><h3>{education.school[lang]}</h3><p>{education.text[lang]}</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>{t.skills}</h2>
+      <dl>{skills.map(([k, v]) => <div class="row"><dt class="muted">{k[lang]}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+
+    <section id="contact">
+      <h2>{t.contact}</h2>
+      <p>{t.contactText} <a href={`mailto:${links.email}`}>{links.email}</a></p>
+    </section>
+  </main>
+</Layout>
+
+<script>
+  document.getElementById("theme")?.addEventListener("click", () => {
+    const root = document.documentElement;
+    const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+    root.dataset.theme = dark ? "light" : "dark";
+    try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+  });
+</script>

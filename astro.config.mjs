@@ -1,12 +1,10 @@
 import { defineConfig } from "astro/config";
 import sitemap from "@astrojs/sitemap";
-import tailwindcss from "@tailwindcss/vite";
 
 export default defineConfig({
-  site: "https://baha.is-a.dev",
+  site: "https://devportfolio-dyo.pages.dev",
   output: "static",
-  integrations: [sitemap()],
-  vite: {
-    plugins: [tailwindcss()],
-  },
+  trailingSlash: "ignore",
+  redirects: { "/cv": "/Baha-Yenici-CV.pdf" },
+  integrations: [sitemap({ filter: (page) => !page.includes("/cv") })],
 });
