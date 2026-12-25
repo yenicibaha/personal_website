@@ -112,7 +112,7 @@ export const projects: Project[] = [
     tech: "Flutter, Node.js, SQLite, MapLibre",
     image: birakgez,
     alt: { en: "Map of partner shops with daily prices", tr: "Günlük fiyatlarıyla dükkân haritası" },
-    live: { url: "https://baha.is-a.dev/birakgez/", label: demo },
+    live: { url: "https://birakgez.92-5-50-141.sslip.io", label: demo },
     code: "https://github.com/yenicibaha/birakgez",
   },
   {
