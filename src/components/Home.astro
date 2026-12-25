@@ -26,8 +26,9 @@ const t = ui[lang];
       <p class="lead">{t.intro}</p>
       <p>{t.looking}</p>
       <p class="links">
-        <a class="button" href={links.cv}>{t.cv}</a>
+        <a class="button" href={links.cv[lang]}>{t.cv}</a>
         <a class="button" href={links.github}>GitHub</a>
+        <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
         <a href={links.linkedin}>LinkedIn</a>
         <a href={`mailto:${links.email}`}>{links.email}</a>
       </p>

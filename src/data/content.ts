@@ -12,7 +12,7 @@ export const links = {
   email: "yenicibaha@gmail.com",
   github: "https://github.com/yenicibaha",
   linkedin: "https://www.linkedin.com/in/bahayenici",
-  cv: "/Baha-Yenici-CV.pdf",
+  cv: { en: "/Baha-Yenici-CV.pdf", tr: "/Baha-Yenici-CV-TR.pdf" } as Text,
 };
 
 export const ui = {
@@ -24,6 +24,7 @@ export const ui = {
       "I am a 4th-year Computer Engineering student at Eastern Mediterranean University. I build mobile, web and AI products, and I am co-founder and technical lead of CyprusGO and Zeytin.",
     looking: "I am looking for a long-term software engineering internship. Izmir / Famagusta.",
     cv: "Download CV",
+    cvOther: "CV in Turkish",
     projects: "Projects",
     more: "More on GitHub",
     moreText: "Smaller and earlier projects. Each one has a README with setup steps.",
@@ -46,6 +47,7 @@ export const ui = {
       "Doğu Akdeniz Üniversitesi'nde 4. sınıf Bilgisayar Mühendisliği öğrencisiyim. Mobil, web ve yapay zekâ ürünleri geliştiriyorum. CyprusGO ve Zeytin'in kurucu ortağı ve teknik lideriyim.",
     looking: "Uzun dönem yazılım mühendisliği stajı arıyorum. İzmir / Gazimağusa.",
     cv: "CV'yi indir",
+    cvOther: "İngilizce CV",
     projects: "Projeler",
     more: "GitHub'daki diğer projeler",
     moreText: "Daha küçük ve eski projelerim. Hepsinde kurulum adımlarını anlatan bir README var.",
@@ -152,8 +154,16 @@ export const projects: Project[] = [
 /** Public repositories without their own card above. */
 export const repos: { name: string; url: string; tech: string; text: Text }[] = [
   {
+    name: "Pin Person", url: "https://github.com/yenicibaha/pinperson-app", tech: "React, Flutter, Node.js, Socket.IO",
+    text: { en: "Map guessing party game with real-time duels. Live at pinperson.com.", tr: "Gerçek zamanlı düellolu harita tahmin oyunu. pinperson.com'da yayında." },
+  },
+  {
     name: "Drift Meet", url: "https://github.com/yenicibaha/drift-meet", tech: "Luau, Rojo",
     text: { en: "Multiplayer night drift and racing game for Roblox with custom drift physics.", tr: "Roblox için, kendi drift fiziği olan çok oyunculu gece drift ve yarış oyunu." },
+  },
+  {
+    name: "CyprusGO Discord Bot", url: "https://github.com/yenicibaha/cyprus_go_dc_bot", tech: "Python, discord.py",
+    text: { en: "Counts app store visits from a channel and posts hourly summaries.", tr: "Mağaza yönlendirmelerini sayıp her saat özet paylaşan bot." },
   },
   {
     name: "Todo App", url: "https://github.com/yenicibaha/todo_app", tech: "React, Express, SQLite",

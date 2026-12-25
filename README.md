@@ -8,4 +8,4 @@ npm run dev
 npm run build
 ```
 
-All text lives in `src/data/content.ts`. The CV is `public/Baha-Yenici-CV.pdf`.
+All text lives in `src/data/content.ts`. The CVs are `public/Baha-Yenici-CV.pdf` (English) and `public/Baha-Yenici-CV-TR.pdf` (Turkish).
