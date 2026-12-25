@@ -25,6 +25,9 @@ export const ui = {
     looking: "I am looking for a long-term software engineering internship. Izmir / Famagusta.",
     cv: "Download CV",
     projects: "Projects",
+    more: "More on GitHub",
+    moreText: "Smaller and earlier projects. Each one has a README with setup steps.",
+    allRepos: "All repositories",
     experience: "Experience",
     skills: "Skills",
     education: "Education",
@@ -44,6 +47,9 @@ export const ui = {
     looking: "Uzun dönem yazılım mühendisliği stajı arıyorum. İzmir / Gazimağusa.",
     cv: "CV'yi indir",
     projects: "Projeler",
+    more: "GitHub'daki diğer projeler",
+    moreText: "Daha küçük ve eski projelerim. Hepsinde kurulum adımlarını anlatan bir README var.",
+    allRepos: "Tüm repolar",
     experience: "Deneyim",
     skills: "Beceriler",
     education: "Eğitim",
@@ -130,7 +136,7 @@ export const projects: Project[] = [
     image: knowmyboo,
     alt: { en: "Know My BOO! cover", tr: "Know My BOO! kapağı" },
     live: { url: "https://knowmyboo.com", label: site },
-    code: "https://github.com/yenicibaha/yuzdekacbiz",
+    code: "https://github.com/yenicibaha/knowmyboo",
   },
   {
     name: "AJANS",
@@ -140,6 +146,22 @@ export const projects: Project[] = [
     },
     tech: "Python, Node.js",
     code: "https://github.com/yenicibaha/ajans",
+  },
+];
+
+/** Public repositories without their own card above. */
+export const repos: { name: string; url: string; tech: string; text: Text }[] = [
+  {
+    name: "Drift Meet", url: "https://github.com/yenicibaha/drift-meet", tech: "Luau, Rojo",
+    text: { en: "Multiplayer night drift and racing game for Roblox with custom drift physics.", tr: "Roblox için, kendi drift fiziği olan çok oyunculu gece drift ve yarış oyunu." },
+  },
+  {
+    name: "Todo App", url: "https://github.com/yenicibaha/todo_app", tech: "React, Express, SQLite",
+    text: { en: "Full-stack to-do list with a REST API.", tr: "REST API'li full-stack yapılacaklar listesi." },
+  },
+  {
+    name: "Registration Form", url: "https://github.com/yenicibaha/registration-task", tech: "React, React Router",
+    text: { en: "Sign-up form with image preview and a welcome page.", tr: "Resim önizlemeli kayıt formu ve karşılama sayfası." },
   },
 ];
 

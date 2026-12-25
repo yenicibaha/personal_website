@@ -1,6 +1,6 @@
 # Personal website
 
-The source of [my website](https://devportfolio-dyo.pages.dev). A static page in English and Turkish, built with Astro and plain CSS.
+The source of [my website](https://baha.is-a.dev). A static page in English and Turkish, built with Astro and plain CSS.
 
 ```bash
 npm install

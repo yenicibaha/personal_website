@@ -1,7 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-import { education, jobs, links, projects, skills, ui, type Lang } from "../data/content";
+import { education, jobs, links, projects, repos, skills, ui, type Lang } from "../data/content";
 
 const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
@@ -27,7 +27,7 @@ const t = ui[lang];
       <p>{t.looking}</p>
       <p class="links">
         <a class="button" href={links.cv}>{t.cv}</a>
-        <a href={links.github}>GitHub</a>
+        <a class="button" href={links.github}>GitHub</a>
         <a href={links.linkedin}>LinkedIn</a>
         <a href={`mailto:${links.email}`}>{links.email}</a>
       </p>
@@ -50,6 +50,21 @@ const t = ui[lang];
           </div>
         </article>
       ))}
+    </section>
+
+    <section id="github">
+      <h2>{t.more}</h2>
+      <p class="muted">{t.moreText}</p>
+      <ul class="repos">
+        {repos.map((r) => (
+          <li>
+            <h3><a href={r.url}>{r.name}</a></h3>
+            <p>{r.text[lang]}</p>
+            <p class="muted">{r.tech}</p>
+          </li>
+        ))}
+      </ul>
+      <p><a href={`${links.github}?tab=repositories`}>{t.allRepos}</a></p>
     </section>
 
     <section id="experience">
