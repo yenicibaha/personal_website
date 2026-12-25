@@ -22,6 +22,7 @@ const t = ui[lang];
   <main>
     <section class="intro">
       <h1>Baha Yenici</h1>
+      <p class="role">{t.role}</p>
       <p class="lead">{t.intro}</p>
       <p>{t.looking}</p>
       <p class="links">
@@ -91,6 +92,11 @@ const t = ui[lang];
     <section>
       <h2>{t.skills}</h2>
       <dl>{skills.map(([k, v]) => <div class="row"><dt class="muted">{k[lang]}</dt><dd>{v}</dd></div>)}</dl>
+    </section>
+
+    <section id="about">
+      <h2>{t.about}</h2>
+      <p>{t.aboutText}</p>
     </section>
 
     <section id="contact">

@@ -25,11 +25,11 @@ const schema = {
       familyName: "Yenici",
       url: abs("/"),
       email: `mailto:${links.email}`,
-      jobTitle: lang === "tr" ? "Bilgisayar Mühendisliği Öğrencisi, Yazılım Geliştirici" : "Computer Engineering Student, Software Developer",
+      jobTitle: lang === "tr" ? "Bilgisayar Mühendisi Adayı, Yazılım Geliştirici" : "Computer Engineering Student, Software Developer",
       description,
       affiliation: { "@type": "CollegeOrUniversity", name: lang === "tr" ? "Doğu Akdeniz Üniversitesi" : "Eastern Mediterranean University" },
       sameAs: [links.github, links.linkedin],
-      knowsAbout: ["Flutter", "React", "React Native", "Node.js", "TypeScript", "Python", "PostgreSQL", "Firebase", "LangChain"],
+      knowsAbout: [lang === "tr" ? "Bilgisayar Mühendisliği" : "Computer Engineering", lang === "tr" ? "Yazılım Mühendisliği" : "Software Engineering", "Flutter", "React", "React Native", "Node.js", "TypeScript", "Python", "PostgreSQL", "Firebase", "LangChain"],
       subjectOf: projects.map((p) => ({ "@type": "CreativeWork", name: p.name, url: p.live?.url ?? p.code })),
     },
   ],
@@ -66,7 +66,7 @@ const schema = {
     <meta property="og:image" content={abs("/og.png")} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="Baha Yenici" />
+    <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
     {index && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
     <meta name="theme-color" content="#000000" />

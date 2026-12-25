@@ -18,6 +18,10 @@ export const links = {
 export const ui = {
   en: {
     title: "Baha Yenici – Computer Engineering student, mobile and full-stack developer",
+    role: "Computer Engineering student, mobile and full-stack developer",
+    about: "About Baha Yenici",
+    aboutText:
+      "Baha Yenici is a Computer Engineering student at Eastern Mediterranean University and a software developer, expecting to graduate in June 2027. Baha builds mobile apps with Flutter, websites with React and Node.js, and AI tools with Python. Baha is also co-founder of the CyprusGO and Zeytin apps.",
     description:
       "Baha Yenici is a 4th-year Computer Engineering student building mobile, web and AI products with Flutter, React, Node.js and Python. Open to a long-term software engineering internship.",
     intro:
@@ -39,7 +43,11 @@ export const ui = {
     present: "Present",
   },
   tr: {
-    title: "Baha Yenici – Bilgisayar Mühendisliği öğrencisi, mobil ve full-stack geliştirici",
+    title: "Baha Yenici – Bilgisayar Mühendisi Adayı, mobil ve full-stack geliştirici",
+    role: "Bilgisayar mühendisi adayı, mobil ve full-stack geliştirici",
+    about: "Baha Yenici kimdir?",
+    aboutText:
+      "Baha Yenici, Doğu Akdeniz Üniversitesi Bilgisayar Mühendisliği bölümünde okuyan bir bilgisayar mühendisi adayı ve yazılım geliştiricidir. Haziran 2027'de mezun olmayı planlıyor. Flutter ile mobil uygulamalar, React ve Node.js ile web siteleri, Python ile yapay zekâ araçları geliştiriyor. CyprusGO ve Zeytin uygulamalarının kurucu ortağıdır.",
     description:
       "Baha Yenici, Flutter, React, Node.js ve Python ile mobil, web ve yapay zekâ ürünleri geliştiren 4. sınıf Bilgisayar Mühendisliği öğrencisi. Uzun dönem yazılım mühendisliği stajı arıyor.",
     intro:
