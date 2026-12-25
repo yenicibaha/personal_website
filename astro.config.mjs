@@ -6,5 +6,5 @@ export default defineConfig({
   output: "static",
   trailingSlash: "ignore",
   redirects: { "/cv": "/Baha-Yenici-CV.pdf", "/tr/cv": "/Baha-Yenici-CV-TR.pdf" },
-  integrations: [sitemap({ filter: (page) => !page.includes("/cv") })],
+  integrations: [sitemap({ filter: (page) => !page.includes("/cv"), i18n: { defaultLocale: "en", locales: { en: "en", tr: "tr" } } })],
 });

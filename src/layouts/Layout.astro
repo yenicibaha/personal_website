@@ -9,18 +9,30 @@ import { links, projects, type Lang } from "../data/content";
 interface Props { lang: Lang; title: string; description: string; path: string; index?: boolean }
 const { lang, title, description, path, index = true } = Astro.props;
 const abs = (p: string) => new URL(p, Astro.site).toString();
-const person = {
+const personId = abs("/#person");
+const siteId = abs("/#website");
+// Tells search engines that this is the site and profile page of Baha Yenici.
+const schema = {
   "@context": "https://schema.org",
-  "@type": "Person",
-  name: "Baha Yenici",
-  url: abs("/"),
-  email: `mailto:${links.email}`,
-  jobTitle: "Computer Engineering Student, Software Developer",
-  description,
-  affiliation: { "@type": "CollegeOrUniversity", name: "Eastern Mediterranean University" },
-  sameAs: [links.github, links.linkedin],
-  knowsAbout: ["Flutter", "React", "React Native", "Node.js", "TypeScript", "Python", "PostgreSQL", "Firebase", "LangChain"],
-  subjectOf: projects.map((p) => ({ "@type": "CreativeWork", name: p.name, url: p.live?.url ?? p.code })),
+  "@graph": [
+    { "@type": "WebSite", "@id": siteId, name: "Baha Yenici", alternateName: "baha.is-a.dev", url: abs("/"), inLanguage: ["en", "tr"], publisher: { "@id": personId } },
+    { "@type": "ProfilePage", "@id": abs(`${path}#page`), url: abs(path), name: title, description, inLanguage: lang, isPartOf: { "@id": siteId }, mainEntity: { "@id": personId } },
+    {
+      "@type": "Person",
+      "@id": personId,
+      name: "Baha Yenici",
+      givenName: "Baha",
+      familyName: "Yenici",
+      url: abs("/"),
+      email: `mailto:${links.email}`,
+      jobTitle: lang === "tr" ? "Yazılım Geliştirici" : "Software Developer",
+      description,
+      affiliation: { "@type": "CollegeOrUniversity", name: lang === "tr" ? "Doğu Akdeniz Üniversitesi" : "Eastern Mediterranean University" },
+      sameAs: [links.github, links.linkedin],
+      knowsAbout: ["Flutter", "React", "React Native", "Node.js", "TypeScript", "Python", "PostgreSQL", "Firebase", "LangChain"],
+      subjectOf: projects.map((p) => ({ "@type": "CreativeWork", name: p.name, url: p.live?.url ?? p.code })),
+    },
+  ],
 };
 ---
 
@@ -31,21 +43,32 @@ const person = {
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>{title}</title>
     <meta name="description" content={description} />
+    <meta name="author" content="Baha Yenici" />
+    <link rel="icon" type="image/png" sizes="96x96" href="/favicon.png" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     {index ? (
       <Fragment>
         <link rel="canonical" href={abs(path)} />
         <link rel="alternate" hreflang="en" href={abs("/")} />
         <link rel="alternate" hreflang="tr" href={abs("/tr/")} />
+        <link rel="alternate" hreflang="x-default" href={abs("/")} />
       </Fragment>
     ) : <meta name="robots" content="noindex" />}
     <meta property="og:type" content="profile" />
+    <meta property="profile:first_name" content="Baha" />
+    <meta property="profile:last_name" content="Yenici" />
+    <meta property="og:site_name" content="Baha Yenici" />
+    <meta property="og:locale" content={lang === "tr" ? "tr_TR" : "en_US"} />
     <meta property="og:title" content={title} />
     <meta property="og:description" content={description} />
     <meta property="og:url" content={abs(path)} />
     <meta property="og:image" content={abs("/og.png")} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Baha Yenici" />
     <meta name="twitter:card" content="summary_large_image" />
-    <script type="application/ld+json" set:html={JSON.stringify(person)} />
+    {index && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
     <meta name="theme-color" content="#000000" />
   </head>
   <body><slot /></body>
