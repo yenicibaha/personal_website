@@ -45,6 +45,7 @@ const t = ui[lang];
             <p class="links">
               {p.live && <a href={p.live.url} aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
               {p.code && <a href={p.code} aria-label={`${p.name}: ${t.code}`}>{t.code}</a>}
+              {p.visits && <span class="muted" data-visits={p.visits} data-word={t.visits} hidden></span>}
             </p>
           </div>
         </article>
@@ -90,5 +91,15 @@ const t = ui[lang];
     const dark = root.dataset.theme ? root.dataset.theme === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
     root.dataset.theme = dark ? "light" : "dark";
     try { localStorage.setItem("theme", root.dataset.theme); } catch {}
+  });
+
+  // Live visit counts. Stays hidden if the site does not answer.
+  document.querySelectorAll<HTMLElement>("[data-visits]").forEach(async (el) => {
+    try {
+      const { visits } = await (await fetch(el.dataset.visits!)).json();
+      if (!Number.isFinite(visits)) return;
+      el.textContent = `${visits.toLocaleString(document.documentElement.lang)} ${el.dataset.word}`;
+      el.hidden = false;
+    } catch {}
   });
 </script>

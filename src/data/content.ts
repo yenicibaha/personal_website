@@ -31,6 +31,7 @@ export const ui = {
     contact: "Contact",
     contactText: "The quickest way to reach me is email.",
     code: "Code",
+    visits: "visits",
     theme: "Change theme",
     present: "Present",
   },
@@ -49,6 +50,7 @@ export const ui = {
     contact: "İletişim",
     contactText: "Bana en hızlı e-posta ile ulaşabilirsiniz.",
     code: "Kod",
+    visits: "ziyaret",
     theme: "Temayı değiştir",
     present: "Günümüz",
   },
@@ -62,6 +64,8 @@ interface Project {
   alt?: Text;
   live?: { url: string; label: Text };
   code?: string;
+  /** Public address returning { visits: number }. Shown as a live count. */
+  visits?: string;
 }
 
 const site: Text = { en: "Website", tr: "Site" };
@@ -101,7 +105,8 @@ export const projects: Project[] = [
     image: party,
     alt: { en: "Chained country balls on a snowy course", tr: "Karlı parkurda zincirli ülke topları" },
     live: { url: "https://2359.party", label: site },
-    code: "https://github.com/yenicibaha/midnighthop",
+    code: "https://github.com/yenicibaha/2359.party",
+    visits: "https://2359.party/visits.json",
   },
   {
     name: "BırakGez",
