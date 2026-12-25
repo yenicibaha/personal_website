@@ -1,7 +1,7 @@
 import type { ImageMetadata } from "astro";
 import cyprusgo from "../assets/cyprusgo.png";
 import zeytin from "../assets/zeytin.png";
-import party from "../assets/party.webp";
+import party from "../assets/party.png";
 import birakgez from "../assets/birakgez.png";
 import knowmyboo from "../assets/knowmyboo.png";
 
@@ -36,7 +36,6 @@ export const ui = {
     contactText: "The quickest way to reach me is email.",
     code: "Code",
     visits: "visits",
-    theme: "Change theme",
     present: "Present",
   },
   tr: {
@@ -59,7 +58,6 @@ export const ui = {
     contactText: "Bana en hızlı e-posta ile ulaşabilirsiniz.",
     code: "Kod",
     visits: "ziyaret",
-    theme: "Temayı değiştir",
     present: "Günümüz",
   },
 };
@@ -111,7 +109,7 @@ export const projects: Project[] = [
     },
     tech: "Node.js, WebSocket, SQLite, three.js",
     image: party,
-    alt: { en: "Chained country balls on a snowy course", tr: "Karlı parkurda zincirli ülke topları" },
+    alt: { en: "23.59 PARTY home page with the New Year countdown and a globe", tr: "Yılbaşı geri sayımı ve dünya küresiyle 23.59 PARTY ana sayfası" },
     live: { url: "https://2359.party", label: site },
     code: "https://github.com/yenicibaha/2359.party",
     visits: "https://2359.party/visits.json",
