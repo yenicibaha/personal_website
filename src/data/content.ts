@@ -17,9 +17,9 @@ export const links = {
 
 export const ui = {
   en: {
-    title: "Baha Yenici – Mobile and Full-Stack Developer",
+    title: "Baha Yenici – Computer Engineering student, mobile and full-stack developer",
     description:
-      "Baha Yenici is a Computer Engineering student and developer, and co-founder of CyprusGO and Zeytin. See projects, experience and CV.",
+      "Baha Yenici is a 4th-year Computer Engineering student building mobile, web and AI products with Flutter, React, Node.js and Python. Open to a long-term software engineering internship.",
     intro:
       "I am a 4th-year Computer Engineering student at Eastern Mediterranean University. I build mobile, web and AI products, and I am co-founder and technical lead of CyprusGO and Zeytin.",
     looking: "I am looking for a long-term software engineering internship. Izmir / Famagusta.",
@@ -39,9 +39,9 @@ export const ui = {
     present: "Present",
   },
   tr: {
-    title: "Baha Yenici – Mobil ve Full-Stack Geliştirici",
+    title: "Baha Yenici – Bilgisayar Mühendisliği öğrencisi, mobil ve full-stack geliştirici",
     description:
-      "Baha Yenici, Bilgisayar Mühendisliği öğrencisi ve geliştirici, CyprusGO ile Zeytin'in kurucu ortağı. Projeleri, deneyimi ve CV'si burada.",
+      "Baha Yenici, Flutter, React, Node.js ve Python ile mobil, web ve yapay zekâ ürünleri geliştiren 4. sınıf Bilgisayar Mühendisliği öğrencisi. Uzun dönem yazılım mühendisliği stajı arıyor.",
     intro:
       "Doğu Akdeniz Üniversitesi'nde 4. sınıf Bilgisayar Mühendisliği öğrencisiyim. Mobil, web ve yapay zekâ ürünleri geliştiriyorum. CyprusGO ve Zeytin'in kurucu ortağı ve teknik lideriyim.",
     looking: "Uzun dönem yazılım mühendisliği stajı arıyorum. İzmir / Gazimağusa.",
