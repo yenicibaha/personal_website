@@ -8,6 +8,7 @@ import ajans from "../assets/ajans.png";
 import skyridge from "../assets/skyridge.jpg";
 import almostabroad from "../assets/almost-abroad.jpg";
 import pinperson from "../assets/pinperson.png";
+import fivecubed from "../assets/5x5x5.png";
 
 export type Lang = "en" | "tr";
 type Text = Record<Lang, string>;
@@ -134,6 +135,17 @@ export const projects: Project[] = [
     live: { url: "https://2359.party", label: site },
     code: "https://github.com/yenicibaha/2359.party",
     visits: "https://2359.party/visits.json",
+  },
+  {
+    name: "5x5x5",
+    text: {
+      en: "A first-person psychological horror puzzle in the browser: every door leads back into the same room, and each time something is wrong. Needs a keyboard and mouse or a gamepad.",
+      tr: "Tarayıcıda oynanan birinci şahıs psikolojik gerilim bulmacası: her kapı aynı odaya açılıyor ve her seferinde bir şey yanlış. Klavye ve fare ya da oyun kolu gerekiyor.",
+    },
+    tech: "TypeScript, three.js, Web Audio",
+    image: fivecubed,
+    alt: { en: "5x5x5 poster with a room whose wall opens onto endless rooms", tr: "Bir duvarı sonsuz odalara açılan odayla 5x5x5 afişi" },
+    live: { url: "https://baha.is-a.dev/5x5x5/", label: { en: "Play", tr: "Oyna" } },
   },
   {
     name: "BırakGez",
