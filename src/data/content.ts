@@ -7,6 +7,7 @@ import knowmyboo from "../assets/knowmyboo.png";
 import ajans from "../assets/ajans.png";
 import skyridge from "../assets/skyridge.jpg";
 import almostabroad from "../assets/almost-abroad.jpg";
+import koltuk from "../assets/babaannenin-koltugu.jpg";
 import pinperson from "../assets/pinperson.png";
 import fivecubed from "../assets/5x5x5.png";
 
@@ -36,7 +37,7 @@ export const ui = {
     cvOther: "CV in Turkish",
     projects: "Projects",
     more: "More on GitHub",
-    moreText: "Smaller and earlier projects. Each one has a README with setup steps.",
+    moreText: "Smaller and earlier projects. Each one has a README.",
     allRepos: "All repositories",
     experience: "Experience",
     skills: "Skills",
@@ -63,7 +64,7 @@ export const ui = {
     cvOther: "İngilizce CV",
     projects: "Projeler",
     more: "GitHub'daki diğer projeler",
-    moreText: "Daha küçük ve eski projelerim. Hepsinde kurulum adımlarını anlatan bir README var.",
+    moreText: "Daha küçük ve eski projelerim. Hepsinin bir README dosyası var.",
     allRepos: "Tüm repolar",
     experience: "Deneyim",
     skills: "Beceriler",
@@ -148,6 +149,18 @@ export const projects: Project[] = [
     live: { url: "https://baha.is-a.dev/5x5x5/", label: { en: "Play", tr: "Oyna" } },
   },
   {
+    name: "Babaannenin Koltuğu",
+    text: {
+      en: "A short 3D digging game in the browser: grandma's ring is lost in the couch, and the deeper you dig, the further back in time you go. All models, sounds and music are generated in code. Needs a keyboard and mouse; in Turkish.",
+      tr: "Tarayıcıda oynanan kısa bir 3D kazı oyunu: babaannenin yüzüğü koltuğun içinde kayboluyor, derine indikçe geçmişe gidiyorsun. Bütün modeller, sesler ve müzik kodla üretiliyor. Klavye ve fare gerekiyor.",
+    },
+    tech: "TypeScript, three.js, Vite",
+    image: koltuk,
+    alt: { en: "Babaannenin Koltuğu main menu with grandma's green floral couch", tr: "Babaannenin yeşil çiçekli koltuğuyla Babaannenin Koltuğu ana menüsü" },
+    live: { url: "https://baha.is-a.dev/babanneminkoltugu/", label: { en: "Play", tr: "Oyna" } },
+    code: "https://github.com/yenicibaha/babaannenin-koltugu",
+  },
+  {
     name: "BırakGez",
     text: {
       en: "A luggage storage marketplace: a map-based web app, a Flutter app and the server behind both. Built as a portfolio project with demo shops.",
@@ -222,6 +235,10 @@ export const projects: Project[] = [
 
 /** Public repositories without their own card above. */
 export const repos: { name: string; url: string; tech: string; text: Text }[] = [
+  {
+    name: "Nosyon Website", url: "https://github.com/yenicibaha/nosyon-website", tech: "React, Strapi",
+    text: { en: "Company website I built for a design studio in Izmir in 2025.", tr: "İzmir'deki bir tasarım stüdyosu için 2025'te yaptığım şirket sitesi." },
+  },
   {
     name: "Twitter Clone", url: "https://github.com/yenicibaha/twitter-clone", tech: "React, Express, MongoDB",
     text: { en: "Full-stack social feed, built with a teammate to learn the stack.", tr: "Bir arkadaşımla öğrenmek için yaptığımız full-stack sosyal akış." },
