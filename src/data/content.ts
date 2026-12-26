@@ -236,6 +236,10 @@ export const projects: Project[] = [
 /** Public repositories without their own card above. */
 export const repos: { name: string; url: string; tech: string; text: Text }[] = [
   {
+    name: "BırakGez E2E Tests", url: "https://github.com/yenicibaha/birakgez-maestro", tech: "Maestro",
+    text: { en: "End-to-end test flows for the BırakGez Flutter app.", tr: "BırakGez Flutter uygulaması için uçtan uca test senaryoları." },
+  },
+  {
     name: "Nosyon Website", url: "https://github.com/yenicibaha/nosyon-website", tech: "React, Strapi",
     text: { en: "Company website I built for a design studio in Izmir in 2025.", tr: "İzmir'deki bir tasarım stüdyosu için 2025'te yaptığım şirket sitesi." },
   },
@@ -302,8 +306,8 @@ export const jobs: Job[] = [
   {
     company: "NeoOne Technology", url: "https://neoonetech.com", role: intern.app, from: "06/2026", to: "09/2026",
     text: {
-      en: "Developed a Flutter travel app with live border-crossing traffic and alternative routes, and a Maestro end-to-end test suite with 30+ scenarios.",
-      tr: "Canlı sınır kapısı trafiği ve alternatif rota sunan Flutter seyahat uygulamasını ve 30'dan fazla senaryolu Maestro uçtan uca test süitini geliştirdim.",
+      en: "Developed SılaYolu, a Flutter travel app with live border-crossing traffic and alternative routes, and a Maestro end-to-end test suite with 30+ scenarios.",
+      tr: "Canlı sınır kapısı trafiği ve alternatif rota sunan Flutter seyahat uygulaması SılaYolu'nu ve 30'dan fazla senaryolu Maestro uçtan uca test süitini geliştirdim.",
     },
   },
   {
