@@ -4,6 +4,9 @@ import zeytin from "../assets/zeytin.png";
 import party from "../assets/party.png";
 import birakgez from "../assets/birakgez.png";
 import knowmyboo from "../assets/knowmyboo.png";
+import ajans from "../assets/ajans.png";
+import skyridge from "../assets/skyridge.jpg";
+import almostabroad from "../assets/almost-abroad.jpg";
 
 export type Lang = "en" | "tr";
 type Text = Record<Lang, string>;
@@ -39,6 +42,7 @@ export const ui = {
     contact: "Contact",
     contactText: "The quickest way to reach me is email.",
     code: "Code",
+    overview: "Overview",
     visits: "visits",
     present: "Present",
   },
@@ -65,6 +69,7 @@ export const ui = {
     contact: "İletişim",
     contactText: "Bana en hızlı e-posta ile ulaşabilirsiniz.",
     code: "Kod",
+    overview: "Tanıtım",
     visits: "ziyaret",
     present: "Günümüz",
   },
@@ -74,10 +79,12 @@ interface Project {
   name: string;
   text: Text;
   tech: string;
-  image?: ImageMetadata;
-  alt?: Text;
+  image: ImageMetadata;
+  alt: Text;
   live?: { url: string; label: Text };
   code?: string;
+  /** The repository only presents the project; its source is private. */
+  overview?: boolean;
   /** Public address returning { visits: number }. Shown as a live count. */
   visits?: string;
 }
@@ -95,7 +102,7 @@ export const projects: Project[] = [
     },
     tech: "Flutter, Dart, OpenStreetMap",
     image: cyprusgo,
-    alt: { en: "CyprusGO screens: travel map, intercity buses and a bus timetable", tr: "CyprusGO ekranları: gezi haritası, şehirler arası otobüsler ve sefer saatleri" },
+    alt: { en: "CyprusGO poster with the app home screen", tr: "Uygulamanın ana ekranıyla CyprusGO afişi" },
     live: { url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", label: store },
   },
   {
@@ -106,8 +113,10 @@ export const projects: Project[] = [
     },
     tech: "Flutter, Firebase, TypeScript",
     image: zeytin,
-    alt: { en: "Zeytin website cover", tr: "Zeytin sitesinin kapağı" },
+    alt: { en: "Zeytin poster with a list of discounted food", tr: "İndirimli yemek listesiyle Zeytin afişi" },
     live: { url: "https://apps.apple.com/tr/app/zeytin/id6844500250", label: store },
+    code: "https://github.com/yenicibaha/zeytin-app",
+    overview: true,
   },
   {
     name: "23.59 PARTY",
@@ -117,7 +126,7 @@ export const projects: Project[] = [
     },
     tech: "Node.js, WebSocket, SQLite, three.js",
     image: party,
-    alt: { en: "23.59 PARTY home page with the New Year countdown and a globe", tr: "Yılbaşı geri sayımı ve dünya küresiyle 23.59 PARTY ana sayfası" },
+    alt: { en: "23.59 PARTY poster with the New Year countdown and a globe", tr: "Yılbaşı geri sayımı ve dünya küresiyle 23.59 PARTY afişi" },
     live: { url: "https://2359.party", label: site },
     code: "https://github.com/yenicibaha/2359.party",
     visits: "https://2359.party/visits.json",
@@ -130,19 +139,19 @@ export const projects: Project[] = [
     },
     tech: "Flutter, Node.js, SQLite, MapLibre",
     image: birakgez,
-    alt: { en: "Map of partner shops with daily prices", tr: "Günlük fiyatlarıyla dükkân haritası" },
+    alt: { en: "BırakGez poster with a map of partner shops", tr: "Dükkân haritasıyla BırakGez afişi" },
     live: { url: "https://baha.is-a.dev/birakgez/", label: demo },
     code: "https://github.com/yenicibaha/birakgez",
   },
   {
     name: "Know My BOO!",
     text: {
-      en: "A quiz for two phones in 11 languages. Live rooms are end-to-end encrypted, and the chat report runs entirely on the device.",
-      tr: "İki telefonla oynanan, 11 dilli bir test. Canlı odalar uçtan uca şifreli, sohbet raporu tamamen cihazda çalışıyor.",
+      en: "A quiz for two phones in 12 languages. Live rooms are end-to-end encrypted, and the chat report runs entirely on the device.",
+      tr: "İki telefonla oynanan, 12 dilli bir test. Canlı odalar uçtan uca şifreli, sohbet raporu tamamen cihazda çalışıyor.",
     },
     tech: "JavaScript, Web Crypto, Node.js, Docker",
     image: knowmyboo,
-    alt: { en: "Know My BOO! cover", tr: "Know My BOO! kapağı" },
+    alt: { en: "Know My BOO! poster with the quiz and the chat report", tr: "Test ve sohbet raporuyla Know My BOO! afişi" },
     live: { url: "https://knowmyboo.com", label: site },
     code: "https://github.com/yenicibaha/knowmyboo",
   },
@@ -153,7 +162,33 @@ export const projects: Project[] = [
       tr: "Birden fazla yapay zekâ ajanını tek bir kod tabanında yöneten araç: görev kuyruğu, model yönlendirme, kalite kontrolü ve canlı panel.",
     },
     tech: "Python, Node.js",
+    image: ajans,
+    alt: { en: "AJANS poster with the live office dashboard", tr: "Canlı ofis paneliyle AJANS afişi" },
     code: "https://github.com/yenicibaha/ajans",
+  },
+  {
+    name: "SkyRidge",
+    text: {
+      en: "A physics-based party game on floating islands, made by a team of two. I work on the character controller, the active ragdoll and combat. In development.",
+      tr: "Uçan adalarda geçen, iki kişilik bir ekiple geliştirdiğimiz fizik tabanlı parti oyunu. Karakter kontrolü, aktif ragdoll ve dövüş sistemi üzerinde çalışıyorum. Geliştirme aşamasında.",
+    },
+    tech: "Unity 6, C#",
+    image: skyridge,
+    alt: { en: "SkyRidge poster: a slap sends a character flying", tr: "SkyRidge afişi: tokat yiyen bir karakter havada" },
+    code: "https://github.com/yenicibaha/skyridge",
+    overview: true,
+  },
+  {
+    name: "Almost Abroad",
+    text: {
+      en: "A co-op road trip game for 1 to 4 players. The host runs the game, and every trip is generated from a new seed. In development.",
+      tr: "1-4 kişilik, birlikte oynanan bir yolculuk oyunu. Oyunu kuran oyuncunun bilgisayarı yönetiyor, her yolculuk yeniden üretiliyor. Geliştirme aşamasında.",
+    },
+    tech: "Godot, GDScript",
+    image: almostabroad,
+    alt: { en: "Almost Abroad poster: an orange car stopped by goats", tr: "Almost Abroad afişi: keçilerin durdurduğu turuncu araba" },
+    code: "https://github.com/yenicibaha/almost-abroad",
+    overview: true,
   },
 ];
 

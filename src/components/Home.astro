@@ -21,36 +21,43 @@ const t = ui[lang];
 
   <main>
     <section class="intro">
-      <h1>Baha Yenici</h1>
+      <div class="banner"><h1>Baha Yenici</h1></div>
       <p class="role">{t.role}</p>
       <p class="lead">{t.intro}</p>
-      <p>{t.looking}</p>
+      <p><strong>{t.looking}</strong></p>
       <p class="links">
         <a class="button" href={links.cv[lang]}>{t.cv}</a>
         <a class="button" href={links.github}>GitHub</a>
-        <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
+      </p>
+      <p class="links">
         <a href={links.linkedin}>LinkedIn</a>
         <a href={`mailto:${links.email}`}>{links.email}</a>
+        <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
       </p>
     </section>
 
     <section id="projects">
       <h2>{t.projects}</h2>
-      {projects.map((p) => (
-        <article class:list={["project", { plain: !p.image }]}>
-          {p.image && <Image src={p.image} alt={p.alt![lang]} width={640} height={360} fit="cover" />}
-          <div>
-            <h3>{p.name}</h3>
-            <p>{p.text[lang]}</p>
-            <p class="muted">{p.tech}</p>
-            <p class="links">
-              {p.live && <a href={p.live.url} aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
-              {p.code && <a href={p.code} aria-label={`${p.name}: ${t.code}`}>{t.code}</a>}
-              {p.visits && <span class="muted" data-visits={p.visits} data-word={t.visits} hidden></span>}
-            </p>
-          </div>
-        </article>
-      ))}
+      <div class="posters">
+        {projects.map((p, i) => {
+          const codeLabel = p.overview ? t.overview : t.code;
+          return (
+            <article>
+              <a class="poster" href={p.live?.url ?? p.code}>
+                <Image src={p.image} alt={p.alt[lang]} widths={[480, 720, 960]} sizes="(max-width: 700px) 92vw, 450px" loading={i < 2 ? "eager" : "lazy"} />
+              </a>
+              <h3>{p.name}</h3>
+              <p>{p.text[lang]}</p>
+              <p class="muted">{p.tech}</p>
+              <p class="links">
+                {p.live && <a href={p.live.url} aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
+                {p.code && <a href={p.code} aria-label={`${p.name}: ${codeLabel}`}>{codeLabel}</a>}
+                {p.visits && <span class="muted" data-visits={p.visits} data-word={t.visits} hidden></span>}
+              </p>
+            </article>
+          );
+        })}
+      </div>
     </section>
 
     <section id="github">
