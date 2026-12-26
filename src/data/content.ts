@@ -7,6 +7,7 @@ import knowmyboo from "../assets/knowmyboo.png";
 import ajans from "../assets/ajans.png";
 import skyridge from "../assets/skyridge.jpg";
 import almostabroad from "../assets/almost-abroad.jpg";
+import pinperson from "../assets/pinperson.png";
 
 export type Lang = "en" | "tr";
 type Text = Record<Lang, string>;
@@ -82,6 +83,8 @@ interface Project {
   image: ImageMetadata;
   alt: Text;
   live?: { url: string; label: Text };
+  /** Further addresses of the same product. */
+  sites?: string[];
   code?: string;
   /** The repository only presents the project; its source is private. */
   overview?: boolean;
@@ -115,6 +118,7 @@ export const projects: Project[] = [
     image: zeytin,
     alt: { en: "Zeytin poster with a list of discounted food", tr: "İndirimli yemek listesiyle Zeytin afişi" },
     live: { url: "https://apps.apple.com/tr/app/zeytin/id6844500250", label: store },
+    sites: ["https://zeytin.app", "https://israfet.me"],
     code: "https://github.com/yenicibaha/zeytin-app",
     overview: true,
   },
@@ -190,13 +194,29 @@ export const projects: Project[] = [
     code: "https://github.com/yenicibaha/almost-abroad",
     overview: true,
   },
+  {
+    name: "Pin Person",
+    text: {
+      en: "A map guessing game: see a famous face and pin where they were born. Play alone or in real-time duels, on the web and mobile.",
+      tr: "Harita tahmin oyunu: ünlü bir yüz görüp doğduğu yeri haritada işaretliyorsun. Tek başına ya da gerçek zamanlı düelloda, webde ve mobilde.",
+    },
+    tech: "React, Flutter, Node.js, Socket.IO",
+    image: pinperson,
+    alt: { en: "Pin Person poster with the game's home page", tr: "Oyunun ana sayfasıyla Pin Person afişi" },
+    live: { url: "https://pinperson.com", label: site },
+    code: "https://github.com/yenicibaha/pinperson-app",
+  },
 ];
 
 /** Public repositories without their own card above. */
 export const repos: { name: string; url: string; tech: string; text: Text }[] = [
   {
-    name: "Pin Person", url: "https://github.com/yenicibaha/pinperson-app", tech: "React, Flutter, Node.js, Socket.IO",
-    text: { en: "Map guessing party game with real-time duels. Live at pinperson.com.", tr: "Gerçek zamanlı düellolu harita tahmin oyunu. pinperson.com'da yayında." },
+    name: "Twitter Clone", url: "https://github.com/yenicibaha/twitter-clone", tech: "React, Express, MongoDB",
+    text: { en: "Full-stack social feed, built with a teammate to learn the stack.", tr: "Bir arkadaşımla öğrenmek için yaptığımız full-stack sosyal akış." },
+  },
+  {
+    name: "QuizMaker", url: "https://github.com/yenicibaha/quiz-maker", tech: "React, OpenAI API",
+    text: { en: "Turns Word lecture notes into quiz questions.", tr: "Word ders notlarını test sorularına çevirir." },
   },
   {
     name: "Drift Meet", url: "https://github.com/yenicibaha/drift-meet", tech: "Luau, Rojo",
