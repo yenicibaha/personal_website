@@ -306,8 +306,8 @@ export const jobs: Job[] = [
   {
     company: "NeoOne Technology", url: "https://neoonetech.com", role: intern.app, from: "06/2026", to: "09/2026",
     text: {
-      en: "Developed SılaYolu, a Flutter travel app with live border-crossing traffic and alternative routes, and a Maestro end-to-end test suite with 30+ scenarios.",
-      tr: "Canlı sınır kapısı trafiği ve alternatif rota sunan Flutter seyahat uygulaması SılaYolu'nu ve 30'dan fazla senaryolu Maestro uçtan uca test süitini geliştirdim.",
+      en: "Built a web and mobile app that manages real-time supermarket campaigns, SılaYolu, a Flutter travel app with live border-crossing traffic, and a Maestro end-to-end test suite with 30+ scenarios.",
+      tr: "Marketlerde anlık kampanya süreçlerini yöneten web ve mobil uygulamayı, canlı sınır kapısı trafiği sunan Flutter seyahat uygulaması SılaYolu'nu ve 30'dan fazla senaryolu Maestro test süitini geliştirdim.",
     },
   },
   {
