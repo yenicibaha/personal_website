@@ -1,0 +1,100 @@
+---
+// Squared paper laid over space: a 3D grid that dips under two planets and under the pointer.
+---
+
+<canvas class="space" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>(".space")!;
+  const ctx = canvas.getContext("2d")!;
+  const still = matchMedia("(prefers-reduced-motion: reduce)");
+  const DEPTH = 34, STEP = 1, EYE = 4.2;
+  let w = 0, h = 0, half = 0, last = 0;
+  const pointer = { x: 0, z: 12, tx: 0, tz: 12 };
+  const stars = Array.from({ length: 170 }, () => [Math.random(), Math.random(), Math.random()]);
+
+  const resize = () => {
+    const d = Math.min(devicePixelRatio, 2);
+    w = innerWidth; h = innerHeight;
+    canvas.width = w * d; canvas.height = h * d;
+    ctx.setTransform(d, 0, 0, d, 0, 0);
+    half = Math.ceil((w / h) * 13) + 6;
+  };
+
+  function draw(time: number) {
+    const horizon = h * 0.24, focal = h * 0.95;
+    // Planets keep to the sides, also on a narrow phone.
+    const side = (x: number, z: number) => Math.sign(x) * Math.min(Math.abs(x), (0.4 * w * z) / focal);
+    const wells = [
+      { x: side(-7.5, 15) + Math.sin(time * 0.13), z: 15 + Math.cos(time * 0.1) * 2, m: 7, r: 1.35, c: ["#ffd9a0", "#d8703a", "#3a1430"] },
+      { x: side(8, 10.5) + Math.cos(time * 0.09), z: 10.5 + Math.sin(time * 0.12) * 1.5, m: 4.5, r: 0.8, c: ["#cfe6ff", "#4f7be8", "#141a55"] },
+      { x: pointer.x, z: pointer.z, m: 2.6, r: 0, c: [] },
+    ];
+    const dip = (x: number, z: number) => wells.reduce((y, o) => y - o.m / ((x - o.x) ** 2 + (z - o.z) ** 2 + 2.2), 0);
+    const project = (x: number, y: number, z: number) => [w / 2 + (x * focal) / z, horizon + ((EYE - y) * focal) / z];
+
+    ctx.clearRect(0, 0, w, h);
+    for (const [x, y, s] of stars) {
+      ctx.globalAlpha = 0.25 + 0.6 * Math.abs(Math.sin(time * (0.2 + s * 0.5) + s * 40));
+      ctx.fillStyle = s > 0.8 ? "#ffe2c0" : "#dfe6ff";
+      ctx.fillRect(x * w, y * h, 0.8 + s * 1.3, 0.8 + s * 1.3);
+    }
+    ctx.globalAlpha = 1;
+
+    const fade = (rgb: string, a: number) => {
+      const g = ctx.createLinearGradient(0, horizon, 0, h);
+      g.addColorStop(0, `rgb(${rgb} / 0)`); g.addColorStop(0.16, `rgb(${rgb} / ${a * 0.45})`); g.addColorStop(1, `rgb(${rgb} / ${a})`);
+      return g;
+    };
+    const line = (points: number[][]) => points.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    const shift = (time * 0.25 + scrollY * 0.004) % STEP;
+    const column = (x: number) => { const p = []; for (let z = 2.6; z < DEPTH; z += z < 14 ? 0.4 : 1) p.push(project(x, dip(x, z), z)); return p; };
+
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let z = DEPTH - shift; z > 2.6; z -= STEP) {
+      const p = [];
+      for (let x = -half; x <= half; x += 0.5) p.push(project(x, dip(x, z), z));
+      line(p);
+    }
+    for (let x = -half; x <= half; x += STEP) line(column(x));
+    ctx.strokeStyle = fade("150 170 255", 0.6);
+    ctx.stroke();
+    // The red margin of the notebook page.
+    ctx.beginPath(); line(column(-4)); ctx.strokeStyle = fade("255 92 122", 0.9); ctx.lineWidth = 1.6; ctx.stroke();
+
+    for (const o of wells) {
+      if (!o.r) continue;
+      const [x, y] = project(o.x, dip(o.x, o.z) + o.r * 1.5, o.z), r = (o.r * focal) / o.z;
+      const g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.45, r * 0.05, x, y, r);
+      g.addColorStop(0, o.c[0]); g.addColorStop(0.45, o.c[1]); g.addColorStop(1, o.c[2]);
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+    }
+  }
+
+  function frame(ms: number) {
+    if (still.matches) return;
+    requestAnimationFrame(frame);
+    if (ms - last < 32) return;
+    last = ms;
+    pointer.x += (pointer.tx - pointer.x) * 0.08; pointer.z += (pointer.tz - pointer.z) * 0.08;
+    draw(ms / 1000 + 20);
+  }
+  resize(); draw(20); requestAnimationFrame(frame);
+  addEventListener("resize", () => { if (innerWidth !== w || innerHeight > h) { resize(); draw(20); } });
+  addEventListener("pointermove", (e) => {
+    const z = Math.min(26, Math.max(3.5, (EYE * h * 0.95) / Math.max(1, e.clientY - h * 0.24)));
+    pointer.tz = z; pointer.tx = ((e.clientX - w / 2) * z) / (h * 0.95);
+  }, { passive: true });
+</script>
+
+<style>
+  .space {
+    position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none;
+    background:
+      radial-gradient(60% 45% at 78% 12%, rgb(120 60 200 / 0.42), transparent),
+      radial-gradient(55% 40% at 12% 22%, rgb(30 90 190 / 0.4), transparent),
+      radial-gradient(70% 40% at 50% 100%, rgb(200 60 120 / 0.2), transparent),
+      linear-gradient(#04050f, #0b0d2a 45%, #0a0718);
+  }
+</style>

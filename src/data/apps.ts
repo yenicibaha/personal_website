@@ -12,22 +12,23 @@ const app = (name: string, icon: string, tr: string, en: string) => {
     name,
     icon: icons[`../assets/apps/${icon}.png`].default,
     text: { tr, en } as Text,
+    tech: project.tech,
     url: (project.live?.url ?? project.code)!,
     label: project.live?.label ?? ({ tr: "GitHub", en: "GitHub" } as Text),
   };
 };
 
-/** Two flats a floor, from the top down: the most valuable ones live at the top. */
-export const flats = [
-  app("Zeytin", "zeytin", "Sürpriz paketler", "Surprise food bags"),
-  app("CyprusGO", "cyprusgo", "Kıbrıs'ta ulaşım", "Transport in Cyprus"),
-  app("Pin Person", "pinperson", "Harita oyunu", "Map guessing game"),
-  app("Know My BOO!", "knowmyboo", "Çiftler için test", "A quiz for couples"),
-  app("23.59 PARTY", "party", "Yılbaşı partisi", "New Year party"),
-  app("BırakGez", "birakgez", "Bavul emaneti", "Luggage storage"),
-  app("5x5x5", "5x5x5", "Gerilim oyunu, PC", "Horror game, PC"),
-  app("Grandma's Couch", "grandmas-couch", "Kazı oyunu, PC", "Digging game, PC"),
-  app("SkyRidge", "skyridge", "Parti oyunu, yapımda", "Party game, in the works"),
-  app("Almost Abroad", "almost-abroad", "Yol oyunu, yapımda", "Road trip, in the works"),
-  app("AJANS", "ajans", "Yapay zekâ ekibi", "A team of AI agents"),
+/** One app a floor, from the top down: the most valuable ones live at the top. */
+export const floors = [
+  app("Zeytin", "zeytin", "Günün sonunda kalan yemekler, indirimli sürpriz paketlerde. İzmir'de.", "End-of-day food in discounted surprise bags. In Izmir."),
+  app("CyprusGO", "cyprusgo", "Kıbrıs'ın otobüsleri, servisleri ve taksileri tek haritada. Çevrimdışı da çalışır.", "Buses, shuttles and taxis in Cyprus on one map. Works offline too."),
+  app("Pin Person", "pinperson", "Ünlünün yüzünü gör, doğduğu yeri haritada işaretle. Tek başına ya da düelloda.", "See a famous face, pin where they were born. Alone or in duels."),
+  app("Know My BOO!", "knowmyboo", "Çiftler için iki telefonla oynanan test. 12 dilde, uçtan uca şifreli.", "A quiz for couples on two phones. 12 languages, end-to-end encrypted."),
+  app("23.59 PARTY", "party", "Tarayıcıda yılbaşı partisi: arkadaşlarınla 15 tane 3D oyun.", "A New Year party in the browser: 15 3D games with your friends."),
+  app("BırakGez", "birakgez", "Bavulunu yakındaki dükkâna bırak, şehri elin boş gez. Demo.", "Leave your bag at a nearby shop and walk the city hands-free. Demo."),
+  app("5x5x5", "5x5x5", "Her kapı aynı odaya açılıyor ve her seferinde bir şey yanlış. Bilgisayarda.", "Every door opens into the same room, and something is always wrong. On PC."),
+  app("Grandma's Couch", "grandmas-couch", "Babaannenin yüzüğü koltuğun içinde. Kaz ve geçmişe in. Bilgisayarda.", "Grandma's ring is lost in the couch. Dig into the past. On PC."),
+  app("SkyRidge", "skyridge", "Uçan adalarda tokatlı, fizik tabanlı parti oyunu. Yapım aşamasında.", "A physics party game of slaps on floating islands. In development."),
+  app("Almost Abroad", "almost-abroad", "Eski bir arabayla 1-4 kişilik yolculuk oyunu. Yapım aşamasında.", "A road trip in an old car for 1 to 4 players. In development."),
+  app("AJANS", "ajans", "Birden fazla yapay zekâ ajanını tek projede çalıştıran araç.", "Runs several AI agents together on one codebase."),
 ];

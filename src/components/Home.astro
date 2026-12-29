@@ -1,6 +1,7 @@
 ---
 import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
+import Space from "./Space.astro";
 import { education, jobs, links, projects, repos, skills, ui, type Lang } from "../data/content";
 
 const { lang } = Astro.props as { lang: Lang };
@@ -8,6 +9,7 @@ const t = ui[lang];
 ---
 
 <Layout lang={lang} title={t.title} description={t.description} path={lang === "en" ? "/" : "/tr/"}>
+  <Space />
   <header class="top">
     <nav>
       <a href="#projects">{t.projects}</a>
@@ -21,19 +23,15 @@ const t = ui[lang];
 
   <main>
     <section class="intro">
-      <div class="banner"><h1>Baha Yenici</h1></div>
+      <h1>Baha Yenici</h1>
       <p class="role">{t.role}</p>
       <p class="lead">{t.intro}</p>
       <p><strong>{t.looking}</strong></p>
       <p class="links">
-        <a class="button" href={links.cv[lang]}>{t.cv}</a>
-        <a class="button" href={links.github}>GitHub</a>
-        <a class="button" href={lang === "tr" ? "/appartman/" : "/appartment/"}>{lang === "tr" ? "Uygulamalarım" : "My apps"}</a>
-      </p>
-      <p class="links">
-        <a href={links.linkedin}>LinkedIn</a>
-        <a href={`mailto:${links.email}`}>{links.email}</a>
+        <a href={lang === "tr" ? "/appartman/" : "/appartment/"}>{lang === "tr" ? "Uygulamalarım" : "My apps"}</a>
+        <a href={links.cv[lang]}>{t.cv}</a>
         <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
+        <a href={links.github}>GitHub</a>
       </p>
     </section>
 
@@ -116,8 +114,6 @@ const t = ui[lang];
       <ul class="contact">
         <li><a href={`mailto:${links.email}`}>{links.email}</a></li>
         <li><a href={links.linkedin}>LinkedIn</a></li>
-        <li><a href={links.github}>GitHub</a></li>
-        <li><a href={links.cv[lang]}>{t.cv}</a></li>
       </ul>
     </section>
   </main>

@@ -96,7 +96,10 @@ interface Project {
 
 const site: Text = { en: "Website", tr: "Site" };
 const demo: Text = { en: "Live demo", tr: "Canlı demo" };
-const store: Text = { en: "App Store", tr: "App Store" };
+const store: Text = { en: "Download", tr: "İndir" };
+// Short addresses that pick the right store for the phone.
+const cyprusgoUrl = "https://cypgo.app/download";
+const zeytinUrl = "https://zeytin.app/indir";
 
 export const projects: Project[] = [
   {
@@ -108,7 +111,7 @@ export const projects: Project[] = [
     tech: "Flutter, Dart, OpenStreetMap",
     image: cyprusgo,
     alt: { en: "CyprusGO poster with the app home screen", tr: "Uygulamanın ana ekranıyla CyprusGO afişi" },
-    live: { url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", label: store },
+    live: { url: cyprusgoUrl, label: store },
   },
   {
     name: "Zeytin",
@@ -119,7 +122,7 @@ export const projects: Project[] = [
     tech: "Flutter, Firebase, TypeScript",
     image: zeytin,
     alt: { en: "Zeytin poster with a list of discounted food", tr: "İndirimli yemek listesiyle Zeytin afişi" },
-    live: { url: "https://apps.apple.com/tr/app/zeytin/id6844500250", label: store },
+    live: { url: zeytinUrl, label: store },
     sites: ["https://zeytin.app", "https://israfet.me"],
     code: "https://github.com/yenicibaha/zeytin-app",
     overview: true,
@@ -283,14 +286,14 @@ const lead: Text = { en: "Co-Founder, Technical Lead", tr: "Kurucu Ortak, Teknik
 
 export const jobs: Job[] = [
   {
-    company: "Zeytin", url: "https://apps.apple.com/tr/app/zeytin/id6844500250", role: lead, from: "11/2026",
+    company: "Zeytin", url: zeytinUrl, role: lead, from: "11/2026",
     text: {
       en: "I lead the product and the technical work: scope, priorities and releases. I build the Flutter app and the Firebase backend with reservations, QR pickup and security rules.",
       tr: "Ürün kapsamını, öncelikleri ve yayın sürecini yönetiyorum. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim ve güvenlik kuralları.",
     },
   },
   {
-    company: "CyprusGO", url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", role: lead, from: "12/2024",
+    company: "CyprusGO", url: cyprusgoUrl, role: lead, from: "12/2024",
     text: {
       en: "I lead the technical work: architecture, roadmap, task distribution, testing and operations planning. I built the Flutter app and took it to the App Store.",
       tr: "Teknik liderliği üstleniyorum: mimari, yol haritası, görev dağılımı, test ve operasyon planı. Flutter uygulamasını geliştirip App Store'da yayınladım.",

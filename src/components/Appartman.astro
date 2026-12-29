@@ -6,19 +6,24 @@ import "@fontsource/chakra-petch/latin-700.css";
 import "@fontsource/chakra-petch/latin-ext-700.css";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
-import { flats } from "../data/apps";
-import building from "../assets/appartman/building.webp";
-import shutter from "../assets/appartman/shutter.webp";
+import { floors } from "../data/apps";
+import roof from "../assets/appartman/roof.webp";
+import floor1 from "../assets/appartman/floor-1.webp";
+import floor2 from "../assets/appartman/floor-2.webp";
+import floor3 from "../assets/appartman/floor-3.webp";
+import entrance from "../assets/appartman/entrance.webp";
+import screen from "../assets/appartman/screen.webp";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
 const title = tr ? "Baha Apartmanı – Baha Yenici'nin uygulamaları" : "Baha Apartments – Apps by Baha Yenici";
 const description = tr
-  ? "Baha Yenici'nin uygulamaları ve oyunları, her pencerede bir tane: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri."
-  : "Apps and games by Baha Yenici, one behind every window: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.";
-const leaf = (await getImage({ src: shutter, width: 208, format: "webp" })).src;
-// The render is 480 x 1660 units; the windows sit on this grid.
-const at = (i: number) => `--x:${i % 2 ? 296 : 80};--y:${168 + Math.floor(i / 2) * 204}`;
+  ? "Baha Yenici'nin uygulamaları ve oyunları, her katta bir tane: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri."
+  : "Apps and games by Baha Yenici, one on every floor: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.";
+const panel = (await getImage({ src: screen, width: 560, format: "webp" })).src;
+// Three rendered floors take turns, so the building grows with the list.
+const walls = [floor1, floor2, floor3];
+const size = { widths: [480, 800, 1200], sizes: "(max-width: 560px) 100vw, 560px", alt: "", decoding: "sync" } as const;
 ---
 
 <Layout lang={lang} title={title} description={description} path={tr ? "/appartman/" : "/appartment/"} alternates={{ en: "/appartment/", tr: "/appartman/" }}>
@@ -27,60 +32,73 @@ const at = (i: number) => `--x:${i % 2 ? 296 : 80};--y:${168 + Math.floor(i / 2)
       <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
       {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
     </nav>
-    <main style={`--leaf:url(${leaf})`}>
-      <Image class="building" src={building} alt="" widths={[480, 800, 1152]} sizes="(max-width: 480px) 100vw, 480px" loading="eager" decoding="sync" fetchpriority="high" />
-      <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
-      <ul class="flats">
-        {flats.map((a, i) => (
-          <li style={at(i)}>
-            <a class="room" href={a.url} tabindex="-1" aria-hidden="true"><Image src={a.icon} alt="" width={90} height={90} densities={[1, 2, 3]} loading="eager" /></a>
-            <button class="shutters" type="button" aria-expanded="true" aria-label={tr ? `${a.name} penceresi` : `${a.name} window`}><i></i><i></i></button>
-            <a class="plate" href={a.url}><strong>{a.name}</strong><span>{a.text[lang]}</span></a>
+    <main style={`--panel:url(${panel})`}>
+      <div class="roof">
+        <Image class="wall" src={roof} {...size} loading="eager" />
+        <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
+      </div>
+      <ol reversed>
+        {floors.map((a, i) => (
+          <li>
+            <Image class="wall" src={walls[i % 3]} {...size} loading={i < 3 ? "eager" : "lazy"} />
+            <h2>
+              <button type="button" class="sign" aria-expanded="true" aria-controls={`floor-${i}`}>
+                <span class="no">{floors.length - i}</span>{a.name}<span class="do" data-open={tr ? "kapat" : "close"} data-shut={tr ? "aç" : "open"}></span>
+              </button>
+            </h2>
+            <div class="window" id={`floor-${i}`}>
+              <a class="room" href={a.url}>
+                <Image src={a.icon} alt="" width={104} height={104} densities={[1, 2]} loading={i < 3 ? "eager" : "lazy"} />
+                <span class="what">
+                  <span class="text">{a.text[lang]}</span>
+                  <span class="tech">{a.tech}</span>
+                  <span class="go">{a.label[lang]}<span class="hidden"> {a.name}</span></span>
+                </span>
+              </a>
+              <i></i><i></i>
+            </div>
           </li>
         ))}
-        <li style={at(flats.length)}>
-          <a class="room" href={`mailto:${links.email}`} tabindex="-1" aria-hidden="true"><b>{tr ? "KİRALIK" : "TO LET"}</b></a>
-          <button class="shutters" type="button" aria-expanded="true" aria-label={tr ? "Boş dairenin penceresi" : "Window of the empty flat"}><i></i><i></i></button>
-          <a class="plate" href={`mailto:${links.email}`}><strong>{tr ? "Boş daire" : "Empty flat"}</strong><span>{tr ? "Fikrin mi var? Yaz" : "Got an idea? Write"}</span></a>
-        </li>
-      </ul>
-      <button class="door" type="button" aria-label={tr ? "Bütün pencereleri aç veya kapat" : "Open or close every window"}></button>
-      <ul class="bells">
-        <li><a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a></li>
-        <li><a href={links.linkedin}>LinkedIn</a></li>
-        <li><a href={links.github}>GitHub</a></li>
-      </ul>
-      <p class="hint">{tr ? "Pencerelere dokun. Kapı hepsini açıp kapatır." : "Tap the shutters. The door works them all."}</p>
+      </ol>
+      <div class="entrance">
+        <Image class="wall" src={entrance} {...size} loading="lazy" />
+        <button class="door" type="button" aria-label={tr ? "Bütün pencereleri aç veya kapat" : "Open or close every window"}></button>
+        <ul class="bells">
+          <li><a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a></li>
+          <li><a href={links.linkedin}>LinkedIn</a></li>
+          <li><a href={links.github}>GitHub</a></li>
+        </ul>
+      </div>
+      <p class="hint">{tr ? "Panjura dokun, pencere açılıp kapansın. Kapı hepsini birden çalıştırır." : "Tap a screen to slide it. The front door works them all."}</p>
     </main>
   </div>
 </Layout>
 
 <script>
-  const all = [...document.querySelectorAll<HTMLButtonElement>(".shutters")];
-  const set = (b: HTMLButtonElement, open: boolean) => b.setAttribute("aria-expanded", String(open));
-  const isOpen = (b: HTMLButtonElement) => b.getAttribute("aria-expanded") === "true";
-  let timers: number[] = [];
-  const setAll = (open: boolean) => {
-    timers.forEach(clearTimeout);
-    timers = all.map((b, i) => window.setTimeout(() => set(b, open), i * 90));
-  };
-  const seen = new IntersectionObserver((entries) => {
-    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
-      seen.unobserve(e.target);
-      const b = e.target as HTMLButtonElement;
-      timers[all.indexOf(b)] = window.setTimeout(() => set(b, true), 500 + i * 160);
-    });
-  }, { threshold: 0.6 });
-  all.forEach((b, i) => {
-    set(b, false);
-    // What is on screen opens by itself; the rest waits until it is scrolled to.
-    if (b.getBoundingClientRect().bottom < innerHeight) timers[i] = window.setTimeout(() => set(b, true), 700 + i * 160);
-    else seen.observe(b);
-    b.addEventListener("click", () => { clearTimeout(timers[i]); seen.unobserve(b); set(b, !isOpen(b)); });
+  const floors = [...document.querySelectorAll<HTMLElement>("ol > li")].map((li) => {
+    const sign = li.querySelector<HTMLButtonElement>(".sign")!, room = li.querySelector<HTMLElement>(".room")!;
+    let timer = 0;
+    const floor = {
+      li,
+      get open() { return sign.getAttribute("aria-expanded") === "true"; },
+      set(open: boolean, wait = 0) {
+        clearTimeout(timer);
+        timer = window.setTimeout(() => { sign.setAttribute("aria-expanded", String(open)); li.classList.toggle("shut", !open); room.inert = !open; }, wait);
+      },
+    };
+    const toggle = () => { seen.unobserve(li); floor.set(!floor.open); };
+    sign.addEventListener("click", toggle);
+    li.querySelectorAll("i").forEach((i) => i.addEventListener("click", toggle));
+    return floor;
   });
+  // Each floor slides open the first time it comes into view.
+  const seen = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e, i) => { seen.unobserve(e.target); floors.find((f) => f.li === e.target)!.set(true, 350 + i * 220); });
+  }, { threshold: 0.55 });
+  floors.forEach((f) => { f.li.classList.add("shut"); f.li.querySelector(".sign")!.setAttribute("aria-expanded", "false"); f.li.querySelector<HTMLElement>(".room")!.inert = true; seen.observe(f.li); });
   document.querySelector(".door")!.addEventListener("click", () => {
-    all.forEach((b) => seen.unobserve(b));
-    setAll(!all.some(isOpen));
+    const open = !floors.some((f) => f.open);
+    [...floors].reverse().forEach((f, i) => { seen.unobserve(f.li); f.set(open, i * 80); });
   });
 </script>
 
@@ -91,44 +109,52 @@ const at = (i: number) => `--x:${i % 2 ? 296 : 80};--y:${168 + Math.floor(i / 2)
     background:
       radial-gradient(1px 1px at 12% 60px, #fff, transparent), radial-gradient(1px 1px at 34% 118px, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 58% 52px, #fff, transparent),
       radial-gradient(1px 1px at 83% 96px, #fff, transparent), radial-gradient(1px 1px at 93% 190px, #cfd8ff, transparent), radial-gradient(1px 1px at 6% 240px, #fff, transparent),
-      linear-gradient(#060914, #16203c 60%, #2a2a3c 92%, #000);
+      linear-gradient(#05071a, #121538 45%, #2b1f3f 88%, #0a0a10);
   }
-  nav { display: flex; justify-content: space-between; max-width: 480px; margin: 0 auto; }
+  nav { display: flex; justify-content: space-between; max-width: 560px; margin: 0 auto; }
   nav a { padding: 12px 16px; color: #c3c8d8; text-decoration: none; }
   nav a:hover { color: #fff; }
-  main { position: relative; max-width: 480px; margin: 0 auto; border: 0; container-type: inline-size; }
-  main > *, li { --u: calc(100cqw / 480); }
-  .building { display: block; width: 100%; height: auto; aspect-ratio: 480 / 1660; }
-  ul { list-style: none; padding: 0; margin: 0; }
+  /* Sizes follow the render: 480 units wide. */
+  main { max-width: 560px; margin: 0 auto; border: 0; background: none; container-type: inline-size; }
+  main > * { --u: calc(100cqw / 480); position: relative; }
+  ol, ul { list-style: none; padding: 0; margin: 0; }
+  .roof { height: calc(190 * var(--u)); }
+  li { position: relative; }
+  ol > li { height: calc(292 * var(--u)); background: linear-gradient(#35140c, #35140c) center / calc(464 * var(--u)) 100% no-repeat; }
+  .entrance { height: calc(270 * var(--u)); }
+  .wall { position: absolute; inset: 0; display: block; width: 100%; height: calc(100% + 1px); }
   h1 {
-    position: absolute; left: calc(112 * var(--u)); top: calc(48 * var(--u)); width: calc(256 * var(--u)); height: calc(52 * var(--u)); margin: 0;
-    display: grid; place-items: center; font-size: calc(31 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1; white-space: nowrap;
-    color: #ffe9d2; text-shadow: 0 0 calc(3 * var(--u)) #ff9d5c, 0 0 calc(12 * var(--u)) #ff5a2a, 0 0 calc(30 * var(--u)) #ff3c1f;
+    position: absolute; left: 0; right: 0; bottom: calc(74 * var(--u)); margin: 0; text-align: center;
+    font-size: calc(36 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1; white-space: nowrap; color: #fff1dc; text-shadow: 0 0 calc(14 * var(--u)) rgb(255 170 90 / 0.75);
   }
-  .flats li { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(104 * var(--u)); }
-  .room { display: grid; place-items: center; height: calc(120 * var(--u)); text-decoration: none; }
-  .room img { width: calc(84 * var(--u)); height: auto; border-radius: calc(6 * var(--u)); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(60 20 0 / 0.6); }
-  .room b { padding: calc(10 * var(--u)) calc(7 * var(--u)); background: #f4efe2; color: #b3201a; font-size: calc(17 * var(--u)); line-height: 1; transform: rotate(-4deg); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(60 20 0 / 0.5); }
-  .shutters { position: absolute; inset: 0 0 auto; height: calc(120 * var(--u)); padding: 0; border: 0; background: none; perspective: calc(620 * var(--u)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
-  .shutters i { position: absolute; top: 0; left: 0; width: 50%; height: 100%; background: var(--leaf) center / 100% 100%; transform-origin: 0 50%; transition: transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1), filter 0.9s; }
-  .shutters i + i { left: 50%; transform-origin: 100% 50%; background-image: none; }
-  .shutters i + i::before { content: ""; position: absolute; inset: 0; background: var(--leaf) center / 100% 100%; transform: scaleX(-1); }
-  .shutters[aria-expanded="true"] { pointer-events: none; }
-  .shutters[aria-expanded="true"] i { pointer-events: auto; transform: rotateY(-152deg); filter: brightness(0.8); }
-  .shutters[aria-expanded="true"] i + i { transform: rotateY(152deg); }
-  .plate {
-    position: absolute; left: calc(-26 * var(--u)); top: calc(133 * var(--u)); width: calc(156 * var(--u)); height: calc(40 * var(--u));
-    display: flex; flex-direction: column; justify-content: center; text-align: center; text-decoration: none; line-height: 1.15; white-space: nowrap;
+  h2 { position: absolute; inset: calc(16 * var(--u)) calc(24 * var(--u)) auto; padding: 0; border: 0; }
+  .sign {
+    display: flex; align-items: center; gap: calc(12 * var(--u)); width: 100%; height: calc(52 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; background: none; cursor: pointer;
+    font: 700 calc(27 * var(--u)) / 1 "Chakra Petch", sans-serif; color: #fff3e0; text-align: left; text-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) #1a0503, 0 0 calc(10 * var(--u)) #2a0a05, 0 0 calc(18 * var(--u)) #2a0a05;
   }
-  .plate strong { font-size: calc(17 * var(--u)); font-weight: 700; color: #ffe3b8; }
-  .plate span { font-size: calc(15 * var(--u)); color: #c9c5bd; }
-  .plate:hover strong { text-decoration: underline; }
-  .door { position: absolute; left: calc(176 * var(--u)); top: calc(1416 * var(--u)); width: calc(128 * var(--u)); height: calc(188 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
-  .bells { position: absolute; left: calc(331 * var(--u)); top: calc(1437 * var(--u)); width: calc(110 * var(--u)); }
-  .bells a { display: flex; align-items: center; justify-content: space-between; height: calc(40.600 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(16 * var(--u)); color: #f1ede4; text-decoration: none; }
-  .bells a::after { content: ""; width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #e0a53a 60%, #7a4d10); }
+  .no { min-width: calc(30 * var(--u)); color: #ffc37a; }
+  .do { margin-left: auto; font-size: calc(17 * var(--u)); font-weight: 500; }
+  .do::after { content: attr(data-open); }
+  .shut .do::after { content: attr(data-shut); }
+  .window { position: absolute; left: calc(39 * var(--u)); top: calc(95 * var(--u)); width: calc(402 * var(--u)); height: calc(170 * var(--u)); overflow: hidden; }
+  .window i { position: absolute; top: 0; width: 50%; height: 100%; background: var(--panel) center / 100% 100%; cursor: pointer; transition: transform 1s cubic-bezier(0.5, 0, 0.15, 1); }
+  .window i:nth-of-type(1) { left: 0; transform: translateX(-92%); }
+  .window i:nth-of-type(2) { right: 0; transform: translateX(92%); }
+  .shut .window i:nth-of-type(n) { transform: none; }
+  .room { display: flex; align-items: center; gap: calc(15 * var(--u)); height: 100%; padding: 0 calc(24 * var(--u)) calc(8 * var(--u)); color: #24130a; text-decoration: none; }
+  .room img { flex: none; width: calc(104 * var(--u)); height: auto; border-radius: calc(12 * var(--u)); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(60 25 5 / 0.5); }
+  .what { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
+  .text { font-size: calc(17.5 * var(--u)); line-height: 1.25; }
+  .tech { font-size: calc(14.5 * var(--u)); line-height: 1.2; color: #5d3a22; }
+  .go { font-size: calc(17.5 * var(--u)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+  .room:hover .go { text-decoration-thickness: 2px; }
+  .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .door { position: absolute; left: calc(150 * var(--u)); top: calc(44 * var(--u)); width: calc(180 * var(--u)); height: calc(208 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
+  .bells { position: absolute; left: calc(353 * var(--u)); top: calc(87 * var(--u)); width: calc(102 * var(--u)); }
+  .bells a { display: flex; align-items: center; justify-content: space-between; height: calc(39.300 * var(--u)); padding: 0 calc(9 * var(--u)); font-size: calc(16 * var(--u)); color: #f1ede4; text-decoration: none; }
+  .bells a::after { content: ""; width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #e0a53a 60%, #7a4d10); }
   .bells li + li { border-top: 1px solid #333; }
   .bells a:hover { background: #262626; }
-  .hint { position: absolute; inset: calc(1629 * var(--u)) 0 auto; text-align: center; font-size: calc(15 * var(--u)); line-height: 1.3; color: #b9bdc9; }
-  @media (prefers-reduced-motion: reduce) { .shutters i { transition: none; } }
+  .hint { padding: 14px 16px 28px; text-align: center; font-size: 15px; line-height: 1.4; color: #b9bdc9; }
+  @media (prefers-reduced-motion: reduce) { .window i { transition: none; } }
 </style>
