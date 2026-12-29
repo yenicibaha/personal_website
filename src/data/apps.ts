@@ -18,8 +18,14 @@ const app = (name: string, icon: string, tr: string, en: string) => {
   };
 };
 
-/** One app a floor, from the top down: the most valuable ones live at the top. */
-export const floors = [
+/** Floors of every building in the street, left to right: 121 flats in all. */
+export const street = [9, 12, 10, 13, 11, 14, 10, 12, 9, 11, 10];
+
+/** The flats with a light on, [building, floor], in the order the bird meets them: always upwards. */
+const homes = [[4, 1], [2, 2], [0, 4], [1, 6], [3, 7], [6, 7], [8, 8], [10, 9], [7, 11], [3, 12], [5, 13]];
+
+/** Most valuable first, so it gets the top flat. */
+const apps = [
   app("Zeytin", "zeytin", "Günün sonunda kalan yemekler, indirimli sürpriz paketlerde. İzmir'de.", "End-of-day food in discounted surprise bags. In Izmir."),
   app("CyprusGO", "cyprusgo", "Kıbrıs'ın otobüsleri, servisleri ve taksileri tek haritada. Çevrimdışı da çalışır.", "Buses, shuttles and taxis in Cyprus on one map. Works offline too."),
   app("Pin Person", "pinperson", "Ünlünün yüzünü gör, doğduğu yeri haritada işaretle. Tek başına ya da düelloda.", "See a famous face, pin where they were born. Alone or in duels."),
@@ -32,3 +38,6 @@ export const floors = [
   app("Almost Abroad", "almost-abroad", "Eski bir arabayla 1-4 kişilik yolculuk oyunu. Yapım aşamasında.", "A road trip in an old car for 1 to 4 players. In development."),
   app("AJANS", "ajans", "Birden fazla yapay zekâ ajanını tek projede çalıştıran araç.", "Runs several AI agents together on one codebase."),
 ];
+
+export const flats = apps.toReversed().map((a, i) => ({ ...a, building: homes[i][0], floor: homes[i][1] }));
+export const total = street.reduce((sum, n) => sum + n, 0);

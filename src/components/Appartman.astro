@@ -1,160 +1,162 @@
 ---
-import { Image, getImage } from "astro:assets";
+import { getImage, Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import "@fontsource/chakra-petch/latin-500.css";
 import "@fontsource/chakra-petch/latin-ext-500.css";
 import "@fontsource/chakra-petch/latin-700.css";
 import "@fontsource/chakra-petch/latin-ext-700.css";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
-import { floors } from "../data/apps";
-import roof from "../assets/appartman/roof.webp";
-import floor1 from "../assets/appartman/floor-1.webp";
-import floor2 from "../assets/appartman/floor-2.webp";
-import floor3 from "../assets/appartman/floor-3.webp";
-import entrance from "../assets/appartman/entrance.webp";
-import screen from "../assets/appartman/screen.webp";
+import { flats, street, total } from "../data/apps";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
+const empty = total - flats.length;
 const title = tr ? "Baha Apartmanı – Baha Yenici'nin uygulamaları" : "Baha Apartments – Apps by Baha Yenici";
 const description = tr
-  ? "Baha Yenici'nin uygulamaları ve oyunları, her katta bir tane: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri."
-  : "Apps and games by Baha Yenici, one on every floor: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.";
-const panel = (await getImage({ src: screen, width: 560, format: "webp" })).src;
-// Three rendered floors take turns, so the building grows with the list.
-const walls = [floor1, floor2, floor3];
-const size = { widths: [480, 800, 1200], sizes: "(max-width: 560px) 100vw, 560px", alt: "", decoding: "sync" } as const;
+  ? `Baha Yenici'nin uygulamaları ve oyunları: ${total} daireli bir mahallede ışığı yanan ${flats.length} pencere. Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
+  : `Apps and games by Baha Yenici: ${flats.length} lit windows in a street of ${total} flats. Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
+
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/appartman/*.webp", { eager: true });
+const textures: Record<string, string> = {};
+for (const [path, file] of Object.entries(files)) textures[path.split("/").pop()!.replace(".webp", "")] = file.default.src;
+const icons = await Promise.all(flats.map(async (f) => (await getImage({ src: f.icon, width: 256, format: "webp" })).src));
+const city = { street, textures, flats: flats.map((f, i) => ({ building: f.building, floor: f.floor, icon: icons[i] })) };
+const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartman, ${f.floor + 1}. kat` : `Building ${f.building + 1}, floor ${f.floor + 1}`);
 ---
 
 <Layout lang={lang} title={title} description={description} path={tr ? "/appartman/" : "/appartment/"} alternates={{ en: "/appartment/", tr: "/appartman/" }}>
-  <div class="street">
-    <nav>
-      <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
-      {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
-    </nav>
-    <main style={`--panel:url(${panel})`}>
-      <div class="roof">
-        <Image class="wall" src={roof} {...size} loading="eager" />
-        <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
-      </div>
-      <ol reversed>
-        {floors.map((a, i) => (
-          <li>
-            <Image class="wall" src={walls[i % 3]} {...size} loading={i < 3 ? "eager" : "lazy"} />
-            <h2>
-              <button type="button" class="sign" aria-expanded="true" aria-controls={`floor-${i}`}>
-                <span class="no">{floors.length - i}</span>{a.name}<span class="do" data-open={tr ? "kapat" : "close"} data-shut={tr ? "aç" : "open"}></span>
-              </button>
-            </h2>
-            <div class="window" id={`floor-${i}`}>
-              <a class="room" href={a.url}>
-                <Image src={a.icon} alt="" width={104} height={104} densities={[1, 2]} loading={i < 3 ? "eager" : "lazy"} />
-                <span class="what">
-                  <span class="text">{a.text[lang]}</span>
-                  <span class="tech">{a.tech}</span>
-                  <span class="go">{a.label[lang]}<span class="hidden"> {a.name}</span></span>
-                </span>
-              </a>
-              <i></i><i></i>
+  <canvas class="city" aria-hidden="true"></canvas>
+  <nav class="bar">
+    <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
+    {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
+  </nav>
+  <main class="street">
+    <section class="start" id="kapi">
+      <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
+      <p>{tr ? "Kaydır, kuş yukarı uçsun." : "Scroll and the bird flies up."}</p>
+    </section>
+    <ol>
+      {flats.map((f, i) => (
+        <li id={`daire-${i + 1}`}>
+          <article class="card">
+            <Image src={f.icon} alt="" width={56} height={56} densities={[1, 2]} />
+            <div>
+              <h2>{f.name}</h2>
+              <p class="address">{address(f)}</p>
+              <p>{f.text[lang]}</p>
+              <p class="tech">{f.tech}</p>
+              <a class="go" href={f.url}>{f.label[lang]}<span class="hidden"> {f.name}</span></a>
             </div>
-          </li>
-        ))}
-      </ol>
-      <div class="entrance">
-        <Image class="wall" src={entrance} {...size} loading="lazy" />
-        <button class="door" type="button" aria-label={tr ? "Bütün pencereleri aç veya kapat" : "Open or close every window"}></button>
-        <ul class="bells">
-          <li><a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a></li>
-          <li><a href={links.linkedin}>LinkedIn</a></li>
-          <li><a href={links.github}>GitHub</a></li>
-        </ul>
-      </div>
-      <p class="hint">{tr ? "Panjura dokun, pencere açılıp kapansın. Kapı hepsini birden çalıştırır." : "Tap a screen to slide it. The front door works them all."}</p>
-    </main>
-  </div>
+          </article>
+        </li>
+      ))}
+    </ol>
+    <section class="end" id="mahalle">
+      <h2>{tr ? `${flats.length} ışık yanıyor` : `${flats.length} lights are on`}</h2>
+      <p>{tr ? `Karanlık ${empty} daire, gelecekteki projelerimi bekliyor.` : `The ${empty} dark flats are waiting for my future projects.`}</p>
+      <p class="contact-links">
+        <a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a>
+        <a href={links.linkedin}>LinkedIn</a>
+        <a href={links.github}>GitHub</a>
+      </p>
+    </section>
+  </main>
+  <nav class="dock" aria-label={tr ? "Daireler" : "Flats"}>
+    {flats.map((f, i) => <a href={`#daire-${i + 1}`} aria-label={f.name} title={f.name}><Image src={f.icon} alt="" width={32} height={32} densities={[1, 2, 3]} /></a>)}
+  </nav>
+  <p class="toast" role="status" data-text={tr ? "Bu daire henüz boş. İleride bir projem taşınacak." : "Nobody lives here yet. A future project will move in."}></p>
+  <script type="application/json" id="city-data" set:html={JSON.stringify(city)} />
 </Layout>
 
 <script>
-  const floors = [...document.querySelectorAll<HTMLElement>("ol > li")].map((li) => {
-    const sign = li.querySelector<HTMLButtonElement>(".sign")!, room = li.querySelector<HTMLElement>(".room")!;
-    let timer = 0;
-    const floor = {
-      li,
-      get open() { return sign.getAttribute("aria-expanded") === "true"; },
-      set(open: boolean, wait = 0) {
-        clearTimeout(timer);
-        timer = window.setTimeout(() => { sign.setAttribute("aria-expanded", String(open)); li.classList.toggle("shut", !open); room.inert = !open; }, wait);
-      },
+  import { createCity } from "../scripts/city";
+
+  const canvas = document.querySelector<HTMLCanvasElement>(".city")!, toast = document.querySelector<HTMLElement>(".toast")!;
+  const items = [...document.querySelectorAll<HTMLElement>(".street li")], tabs = [...document.querySelectorAll<HTMLElement>(".dock a")];
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  let hush = 0;
+  const onEmpty = () => { toast.textContent = toast.dataset.text!; toast.classList.add("on"); clearTimeout(hush); hush = window.setTimeout(() => { toast.classList.remove("on"); toast.textContent = ""; }, 3200); };
+  let city: ReturnType<typeof createCity> | undefined;
+  try {
+    city = createCity({ canvas, still, onEmpty, ...JSON.parse(document.getElementById("city-data")!.textContent!) });
+  } catch {} // Without WebGL the page stays a plain list.
+
+  if (city) {
+    const town = city, root = document.documentElement;
+    root.classList.add("fly");
+    if (import.meta.env.DEV || location.hostname === "localhost") Object.assign(window, { town });
+    let step = 1, now = -2;
+    const where = () => scrollY / step;
+    const update = () => {
+      const u = where(), near = Math.round(u), k = Math.abs(u - near) < 0.34 ? near : -1;
+      still ? town.jump(near) : town.fly(u);
+      if (k === now) return;
+      now = k;
+      items.forEach((li, i) => li.classList.toggle("on", i + 1 === k));
+      tabs.forEach((a, i) => (i + 1 === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
     };
-    const toggle = () => { seen.unobserve(li); floor.set(!floor.open); };
-    sign.addEventListener("click", toggle);
-    li.querySelectorAll("i").forEach((i) => i.addEventListener("click", toggle));
-    return floor;
-  });
-  // Each floor slides open the first time it comes into view.
-  const seen = new IntersectionObserver((entries) => {
-    entries.filter((e) => e.isIntersecting).forEach((e, i) => { seen.unobserve(e.target); floors.find((f) => f.li === e.target)!.set(true, 350 + i * 220); });
-  }, { threshold: 0.55 });
-  floors.forEach((f) => { f.li.classList.add("shut"); f.li.querySelector(".sign")!.setAttribute("aria-expanded", "false"); f.li.querySelector<HTMLElement>(".room")!.inert = true; seen.observe(f.li); });
-  document.querySelector(".door")!.addEventListener("click", () => {
-    const open = !floors.some((f) => f.open);
-    [...floors].reverse().forEach((f, i) => { seen.unobserve(f.li); f.set(open, i * 80); });
-  });
+    const measure = () => { step = items[0].offsetHeight; town.resize(); update(); };
+    town.start(); measure(); town.jump(where());
+    addEventListener("scroll", update, { passive: true });
+    let wide = innerWidth;
+    addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; measure(); } });
+    addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") town.point(e.clientX, e.clientY); }, { passive: true });
+    document.querySelector(".street")!.addEventListener("click", (e) => {
+      const m = e as MouseEvent;
+      if (!(m.target as Element).closest("a, .card")) town.knock(m.clientX, m.clientY);
+    });
+    document.addEventListener("visibilitychange", () => town.pause(document.hidden));
+  }
 </script>
 
+<style is:global>
+  body:has(.city) { padding: 0; background: linear-gradient(#05071a, #1a1c45 55%, #3a2850 80%, #0b0c1d) fixed; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
+</style>
 <style>
-  :global(body:has(.street)) { padding: 0; }
-  .street {
-    font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; overflow: hidden;
-    background:
-      radial-gradient(1px 1px at 12% 60px, #fff, transparent), radial-gradient(1px 1px at 34% 118px, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 58% 52px, #fff, transparent),
-      radial-gradient(1px 1px at 83% 96px, #fff, transparent), radial-gradient(1px 1px at 93% 190px, #cfd8ff, transparent), radial-gradient(1px 1px at 6% 240px, #fff, transparent),
-      linear-gradient(#05071a, #121538 45%, #2b1f3f 88%, #0a0a10);
-  }
-  nav { display: flex; justify-content: space-between; max-width: 560px; margin: 0 auto; }
-  nav a { padding: 12px 16px; color: #c3c8d8; text-decoration: none; }
-  nav a:hover { color: #fff; }
-  /* Sizes follow the render: 480 units wide. */
-  main { max-width: 560px; margin: 0 auto; border: 0; background: none; container-type: inline-size; }
-  main > * { --u: calc(100cqw / 480); position: relative; }
-  ol, ul { list-style: none; padding: 0; margin: 0; }
-  .roof { height: calc(190 * var(--u)); }
-  li { position: relative; }
-  ol > li { height: calc(292 * var(--u)); background: linear-gradient(#35140c, #35140c) center / calc(464 * var(--u)) 100% no-repeat; }
-  .entrance { height: calc(270 * var(--u)); }
-  .wall { position: absolute; inset: 0; display: block; width: 100%; height: calc(100% + 1px); }
-  h1 {
-    position: absolute; left: 0; right: 0; bottom: calc(74 * var(--u)); margin: 0; text-align: center;
-    font-size: calc(36 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1; white-space: nowrap; color: #fff1dc; text-shadow: 0 0 calc(14 * var(--u)) rgb(255 170 90 / 0.75);
-  }
-  h2 { position: absolute; inset: calc(16 * var(--u)) calc(24 * var(--u)) auto; padding: 0; border: 0; }
-  .sign {
-    display: flex; align-items: center; gap: calc(12 * var(--u)); width: 100%; height: calc(52 * var(--u)); padding: 0 calc(12 * var(--u)); border: 0; background: none; cursor: pointer;
-    font: 700 calc(27 * var(--u)) / 1 "Chakra Petch", sans-serif; color: #fff3e0; text-align: left; text-shadow: 0 calc(2 * var(--u)) calc(3 * var(--u)) #1a0503, 0 0 calc(10 * var(--u)) #2a0a05, 0 0 calc(18 * var(--u)) #2a0a05;
-  }
-  .no { min-width: calc(30 * var(--u)); color: #ffc37a; }
-  .do { margin-left: auto; font-size: calc(17 * var(--u)); font-weight: 500; }
-  .do::after { content: attr(data-open); }
-  .shut .do::after { content: attr(data-shut); }
-  .window { position: absolute; left: calc(39 * var(--u)); top: calc(95 * var(--u)); width: calc(402 * var(--u)); height: calc(170 * var(--u)); overflow: hidden; }
-  .window i { position: absolute; top: 0; width: 50%; height: 100%; background: var(--panel) center / 100% 100%; cursor: pointer; transition: transform 1s cubic-bezier(0.5, 0, 0.15, 1); }
-  .window i:nth-of-type(1) { left: 0; transform: translateX(-92%); }
-  .window i:nth-of-type(2) { right: 0; transform: translateX(92%); }
-  .shut .window i:nth-of-type(n) { transform: none; }
-  .room { display: flex; align-items: center; gap: calc(15 * var(--u)); height: 100%; padding: 0 calc(24 * var(--u)) calc(8 * var(--u)); color: #24130a; text-decoration: none; }
-  .room img { flex: none; width: calc(104 * var(--u)); height: auto; border-radius: calc(12 * var(--u)); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(60 25 5 / 0.5); }
-  .what { display: flex; flex-direction: column; gap: calc(6 * var(--u)); }
-  .text { font-size: calc(17.5 * var(--u)); line-height: 1.25; }
-  .tech { font-size: calc(14.5 * var(--u)); line-height: 1.2; color: #5d3a22; }
-  .go { font-size: calc(17.5 * var(--u)); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
-  .room:hover .go { text-decoration-thickness: 2px; }
+  .city { position: fixed; inset: 0; z-index: -1; display: none; width: 100%; height: 100lvh; opacity: 0; transition: opacity 0.8s; }
+  .city.ready { opacity: 1; }
+  :global(.fly) .city { display: block; }
+  .bar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; }
+  .bar a { padding: 14px 18px; text-decoration: none; text-shadow: 0 1px 6px #000; }
+  .bar a:hover, .go:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+  main { max-width: none; border: 0; background: none; }
+  section { border: 0 !important; }
+  ol { list-style: none; margin: 0; padding: 0; }
+  h1 { margin: 0 0 8px; font-size: clamp(42px, 11vw, 92px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  h2 { padding: 0; border: 0; font-weight: 700; }
+  .start, .end { display: flex; flex-direction: column; align-items: center; padding: 104px 16px 0; text-align: center; font-size: 19px; text-shadow: 0 2px 14px #000, 0 0 40px #05071a; }
+  .end { padding-top: 56px; }
+  .end h2 { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; margin-bottom: 6px; }
+  .contact-links { display: flex; gap: 22px; margin-top: 8px; }
+  .card { display: flex; gap: 14px; max-width: 460px; margin: 0 auto; padding: 16px 18px; background: rgb(8 10 26 / 0.86); border: 1px solid rgb(255 205 140 / 0.28); border-radius: 14px; font-size: 16px; line-height: 1.4; }
+  .card img { flex: none; width: 56px; height: 56px; border-radius: 12px; }
+  .card h2 { font-size: 23px; line-height: 1.15; }
+  .address { font-size: 14px; color: #ffc37a; margin-bottom: 6px; }
+  .tech { font-size: 14px; color: #a9afc8; margin: 4px 0 6px; }
+  .go { display: inline-block; padding: 2px 0; font-weight: 700; color: #ffd9a0; text-decoration: underline; }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .door { position: absolute; left: calc(150 * var(--u)); top: calc(44 * var(--u)); width: calc(180 * var(--u)); height: calc(208 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
-  .bells { position: absolute; left: calc(353 * var(--u)); top: calc(87 * var(--u)); width: calc(102 * var(--u)); }
-  .bells a { display: flex; align-items: center; justify-content: space-between; height: calc(39.300 * var(--u)); padding: 0 calc(9 * var(--u)); font-size: calc(16 * var(--u)); color: #f1ede4; text-decoration: none; }
-  .bells a::after { content: ""; width: calc(11 * var(--u)); height: calc(11 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #e0a53a 60%, #7a4d10); }
-  .bells li + li { border-top: 1px solid #333; }
-  .bells a:hover { background: #262626; }
-  .hint { padding: 14px 16px 28px; text-align: center; font-size: 15px; line-height: 1.4; color: #b9bdc9; }
-  @media (prefers-reduced-motion: reduce) { .window i { transition: none; } }
+  .dock { display: none; }
+  .toast { position: fixed; z-index: 3; left: 50%; top: 64px; width: max-content; max-width: calc(100vw - 32px); padding: 10px 16px; border-radius: 10px; background: #ffd9a0; color: #23130a; text-align: center; opacity: 0; transform: translate(-50%, -8px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* Plain list, used when the 3D street cannot start. */
+  li { padding: 8px 16px; }
+  :global(html:not(.fly)) .end { padding-bottom: 64px; }
+
+  /* Every flat is one screen of scrolling; its card waits at the bottom. */
+  :global(.fly) .start, :global(.fly) li { height: 110vh; height: 110lvh; padding-bottom: 0; }
+  :global(.fly) .end { height: 100vh; height: 100lvh; }
+  :global(.fly) .card { position: fixed; z-index: 2; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom)); opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 0.35s, transform 0.35s, visibility 0.35s; }
+  :global(.fly) li.on .card { opacity: 1; visibility: visible; transform: none; }
+  :global(.fly) .dock { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: center; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(4 5 16 / 0.85) 40%); }
+  .dock a { flex: 0 1 48px; display: grid; place-items: center; height: 46px; opacity: 0.6; transition: opacity 0.2s, transform 0.2s; }
+  .dock img { width: 28px; height: 28px; border-radius: 7px; }
+  .dock a:hover, .dock a[aria-current] { opacity: 1; }
+  .dock a[aria-current] { transform: translateY(-3px) scale(1.18); }
+  @media (min-width: 900px) and (min-height: 600px) {
+    :global(.fly) .card { left: 48px; right: auto; bottom: 96px; width: 400px; }
+    .dock img { width: 32px; height: 32px; }
+  }
+  @media (prefers-reduced-motion: reduce) { :global(.fly) .card, .toast, .dock a { transition: none; } }
 </style>

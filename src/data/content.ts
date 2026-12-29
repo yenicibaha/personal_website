@@ -236,38 +236,38 @@ export const projects: Project[] = [
   },
 ];
 
-/** Public repositories without their own card above. */
-export const repos: { name: string; url: string; tech: string; text: Text }[] = [
+/** Public repositories without their own card above, newest year first. */
+export const repos: { name: string; year: number; url: string; tech: string; text: Text }[] = [
   {
-    name: "BırakGez E2E Tests", url: "https://github.com/yenicibaha/birakgez-maestro", tech: "Maestro",
+    name: "BırakGez E2E Tests", year: 2026, url: "https://github.com/yenicibaha/birakgez-maestro", tech: "Maestro",
     text: { en: "End-to-end test flows for the BırakGez Flutter app.", tr: "BırakGez Flutter uygulaması için uçtan uca test senaryoları." },
   },
   {
-    name: "Nosyon Website", url: "https://github.com/yenicibaha/nosyon-website", tech: "React, Strapi",
-    text: { en: "Company website I built for a design studio in Izmir in 2025.", tr: "İzmir'deki bir tasarım stüdyosu için 2025'te yaptığım şirket sitesi." },
-  },
-  {
-    name: "Twitter Clone", url: "https://github.com/yenicibaha/twitter-clone", tech: "React, Express, MongoDB",
-    text: { en: "Full-stack social feed, built with a teammate to learn the stack.", tr: "Bir arkadaşımla öğrenmek için yaptığımız full-stack sosyal akış." },
-  },
-  {
-    name: "QuizMaker", url: "https://github.com/yenicibaha/quiz-maker", tech: "React, OpenAI API",
-    text: { en: "Turns Word lecture notes into quiz questions.", tr: "Word ders notlarını test sorularına çevirir." },
-  },
-  {
-    name: "Drift Meet", url: "https://github.com/yenicibaha/drift-meet", tech: "Luau, Rojo",
+    name: "Drift Meet", year: 2026, url: "https://github.com/yenicibaha/drift-meet", tech: "Luau, Rojo",
     text: { en: "Multiplayer night drift and racing game for Roblox with custom drift physics.", tr: "Roblox için, kendi drift fiziği olan çok oyunculu gece drift ve yarış oyunu." },
   },
   {
-    name: "CyprusGO Discord Bot", url: "https://github.com/yenicibaha/cyprus_go_dc_bot", tech: "Python, discord.py",
+    name: "Nosyon Website", year: 2025, url: "https://github.com/yenicibaha/nosyon-website", tech: "React, Strapi",
+    text: { en: "Company website I built for a design studio in Izmir in 2025.", tr: "İzmir'deki bir tasarım stüdyosu için 2025'te yaptığım şirket sitesi." },
+  },
+  {
+    name: "CyprusGO Discord Bot", year: 2025, url: "https://github.com/yenicibaha/cyprus_go_dc_bot", tech: "Python, discord.py",
     text: { en: "Counts app store visits from a channel and posts hourly summaries.", tr: "Mağaza yönlendirmelerini sayıp her saat özet paylaşan bot." },
   },
   {
-    name: "Todo App", url: "https://github.com/yenicibaha/todo_app", tech: "React, Express, SQLite",
+    name: "Twitter Clone", year: 2024, url: "https://github.com/yenicibaha/twitter-clone", tech: "React, Express, MongoDB",
+    text: { en: "Full-stack social feed, built with a teammate to learn the stack.", tr: "Bir arkadaşımla öğrenmek için yaptığımız full-stack sosyal akış." },
+  },
+  {
+    name: "QuizMaker", year: 2024, url: "https://github.com/yenicibaha/quiz-maker", tech: "React, OpenAI API",
+    text: { en: "Turns Word lecture notes into quiz questions.", tr: "Word ders notlarını test sorularına çevirir." },
+  },
+  {
+    name: "Todo App", year: 2024, url: "https://github.com/yenicibaha/todo_app", tech: "React, Express, SQLite",
     text: { en: "Full-stack to-do list with a REST API.", tr: "REST API'li full-stack yapılacaklar listesi." },
   },
   {
-    name: "Registration Form", url: "https://github.com/yenicibaha/registration-task", tech: "React, React Router",
+    name: "Registration Form", year: 2024, url: "https://github.com/yenicibaha/registration-task", tech: "React, React Router",
     text: { en: "Sign-up form with image preview and a welcome page.", tr: "Resim önizlemeli kayıt formu ve karşılama sayfası." },
   },
 ];
