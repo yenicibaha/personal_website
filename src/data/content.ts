@@ -285,29 +285,29 @@ export const jobs: Job[] = [
   {
     company: "Zeytin", url: "https://apps.apple.com/tr/app/zeytin/id6844500250", role: lead, from: "11/2026",
     text: {
-      en: "I build the Flutter app and the Firebase backend: reservations, QR pickup, security rules and tests.",
-      tr: "Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim, güvenlik kuralları ve testler.",
+      en: "I lead the product and the technical work: scope, priorities and releases. I build the Flutter app and the Firebase backend with reservations, QR pickup and security rules.",
+      tr: "Ürün kapsamını, öncelikleri ve yayın sürecini yönetiyorum. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim ve güvenlik kuralları.",
     },
   },
   {
     company: "CyprusGO", url: "https://apps.apple.com/tr/app/cyprusgo/id6755345839", role: lead, from: "12/2024",
     text: {
-      en: "I own the architecture, offline maps, UX and task planning of the Flutter app, and took it to the App Store.",
-      tr: "Flutter uygulamasının mimarisini, çevrimdışı haritalarını, arayüzünü ve iş planını yönetiyorum; uygulamayı App Store'da yayınladım.",
+      en: "I lead the technical work: architecture, roadmap, task distribution, testing and operations planning. I built the Flutter app and took it to the App Store.",
+      tr: "Teknik liderliği üstleniyorum: mimari, yol haritası, görev dağılımı, test ve operasyon planı. Flutter uygulamasını geliştirip App Store'da yayınladım.",
     },
   },
   {
     company: "Nosyon Design Innovation", url: "https://www.nosyon.com.tr", role: { en: "Software Engineer", tr: "Yazılım Mühendisi" }, from: "07/2026", to: "10/2026",
     text: {
-      en: "Built an LLM-based platform that turns industrial design input into technical briefs, with Python, FastAPI, LangChain, LangGraph and PostgreSQL.",
-      tr: "Endüstriyel tasarım girdilerini teknik brief'e dönüştüren LLM tabanlı platformu Python, FastAPI, LangChain, LangGraph ve PostgreSQL ile geliştirdim.",
+      en: "Took part in the development of Nosyon AI, an LLM-based platform that turns industrial design input into technical briefs, with Python, FastAPI, LangChain, LangGraph and PostgreSQL.",
+      tr: "Endüstriyel tasarım girdilerini teknik brief'e dönüştüren LLM tabanlı Nosyon AI'ın geliştirilme sürecinde Python, FastAPI, LangChain, LangGraph ve PostgreSQL ile görev aldım.",
     },
   },
   {
     company: "NeoOne Technology", url: "https://neoonetech.com", role: intern.app, from: "06/2026", to: "09/2026",
     text: {
-      en: "Built a web and mobile app that manages real-time supermarket campaigns, SılaYolu, a Flutter travel app with live border-crossing traffic, and a Maestro end-to-end test suite with 30+ scenarios.",
-      tr: "Marketlerde anlık kampanya süreçlerini yöneten web ve mobil uygulamayı, canlı sınır kapısı trafiği sunan Flutter seyahat uygulaması SılaYolu'nu ve 30'dan fazla senaryolu Maestro test süitini geliştirdim.",
+      en: "Built a web and mobile app that manages real-time supermarket campaigns, the frontend of the travel app SılaYolu, and a Maestro end-to-end test suite with 30+ scenarios.",
+      tr: "Marketlerde anlık kampanya süreçlerini yöneten web ve mobil uygulamayı, seyahat uygulaması SılaYolu'nun frontend'ini ve 30'dan fazla senaryolu Maestro test süitini geliştirdim.",
     },
   },
   {
@@ -327,8 +327,8 @@ export const jobs: Job[] = [
   {
     company: "Innolife Mechatronics", url: "https://apps.apple.com/tr/app/orionled/id6670503904", role: intern.app, from: "07/2024", to: "08/2024",
     text: {
-      en: "Developed OrionLed, a React Native app that controls aquarium lighting over Wi-Fi.",
-      tr: "Akvaryum aydınlatmasını Wi-Fi üzerinden yöneten React Native uygulaması OrionLed'i geliştirdim.",
+      en: "Contributed to OrionLed, a React Native app that controls aquarium lighting over Wi-Fi.",
+      tr: "Akvaryum aydınlatmasını Wi-Fi üzerinden yöneten React Native uygulaması OrionLed'in geliştirilmesine katkı sağladım.",
     },
   },
   {
