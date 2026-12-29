@@ -149,14 +149,14 @@ export const projects: Project[] = [
     live: { url: "https://baha.is-a.dev/5x5x5/", label: { en: "Play", tr: "Oyna" } },
   },
   {
-    name: "Babaannenin Koltuğu",
+    name: "Grandma's Couch",
     text: {
       en: "A short 3D digging game in the browser: grandma's ring is lost in the couch, and the deeper you dig, the further back in time you go. All models, sounds and music are generated in code. Needs a keyboard and mouse; in Turkish.",
       tr: "Tarayıcıda oynanan kısa bir 3D kazı oyunu: babaannenin yüzüğü koltuğun içinde kayboluyor, derine indikçe geçmişe gidiyorsun. Bütün modeller, sesler ve müzik kodla üretiliyor. Klavye ve fare gerekiyor.",
     },
     tech: "TypeScript, three.js, Vite",
     image: koltuk,
-    alt: { en: "Babaannenin Koltuğu main menu with grandma's green floral couch", tr: "Babaannenin yeşil çiçekli koltuğuyla Babaannenin Koltuğu ana menüsü" },
+    alt: { en: "Grandma's Couch main menu with grandma's green floral couch", tr: "Babaannenin yeşil çiçekli koltuğuyla Grandma's Couch ana menüsü" },
     live: { url: "https://baha.is-a.dev/grandmascouch/", label: { en: "Play", tr: "Oyna" } },
     code: "https://github.com/yenicibaha/grandmas-couch",
   },

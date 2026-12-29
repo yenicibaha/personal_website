@@ -21,8 +21,8 @@ export const appGroups: { title: Text; apps: ReturnType<typeof app>[] }[] = [
   {
     title: { tr: "Girişimlerim", en: "My startups" },
     apps: [
-      app("CyprusGO", "cyprusgo", "Kıbrıs'ta otobüs, servis ve taksi", "Buses, shuttles and taxis in Cyprus"),
       app("Zeytin", "zeytin", "İzmir'de indirimli sürpriz paketler", "Discounted surprise food bags in Izmir"),
+      app("CyprusGO", "cyprusgo", "Kıbrıs'ta otobüs, servis ve taksi", "Buses, shuttles and taxis in Cyprus"),
     ],
   },
   {
@@ -33,7 +33,7 @@ export const appGroups: { title: Text; apps: ReturnType<typeof app>[] }[] = [
       app("23.59 PARTY", "party", "15 oyunlu çevrimiçi yılbaşı partisi", "An online New Year party with 15 games"),
       app("BırakGez", "birakgez", "Bavulunu bir dükkâna bırak, gez", "Leave your bags at a local shop"),
       app("5x5x5", "5x5x5", "Gerilim bulmacası, bilgisayarda oynanır", "Horror puzzle, played on a computer"),
-      app("Babaannenin Koltuğu", "babaannenin-koltugu", "3D kazı oyunu, bilgisayarda oynanır", "3D digging game, played on a computer"),
+      app("Grandma's Couch", "grandmas-couch", "3D kazı oyunu, bilgisayarda oynanır", "3D digging game, played on a computer"),
     ],
   },
   {

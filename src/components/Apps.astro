@@ -1,5 +1,9 @@
 ---
 import { Image } from "astro:assets";
+import "@fontsource/chakra-petch/latin-500.css";
+import "@fontsource/chakra-petch/latin-ext-500.css";
+import "@fontsource/chakra-petch/latin-700.css";
+import "@fontsource/chakra-petch/latin-ext-700.css";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
 import { appGroups } from "../data/apps";
@@ -51,15 +55,17 @@ const description = tr
 </Layout>
 
 <style>
-  .apps { max-width: 520px; margin: 0 auto; }
+  .apps { max-width: 520px; margin: 0 auto; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
+  h1, h2, strong { font-weight: 700; }
   .hello { padding: 32px var(--pad); text-align: center; border-bottom: 1px solid var(--line); }
-  .hello h1 { font-size: 34px; margin-bottom: 8px; }
+  .hello h1 { font-size: 38px; letter-spacing: 0; margin-bottom: 8px; }
   h2 { font-size: 15px; padding: 24px var(--pad) 10px; color: var(--muted); }
   ul { list-style: none; padding: 0; }
   li + li { border-top: 1px solid var(--line); }
   section li > a { display: flex; align-items: center; gap: 14px; min-height: 84px; padding: 14px var(--pad); text-decoration: none; }
   li img { flex: none; border-radius: 13px; }
   .what { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.35; }
+  .what strong { font-size: 18px; }
   .what .muted { font-size: 15px; }
   .go { flex: none; font-size: 14px; line-height: 1; padding: 9px 11px; border: 1px solid var(--muted); }
   li > a:hover .go, li > a:active .go { background: var(--text); color: var(--bg); border-color: var(--text); }
