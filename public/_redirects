@@ -1,2 +1,6 @@
 /babanneminkoltugu /grandmascouch/ 301
 /babanneminkoltugu/* /grandmascouch/:splat 301
+/apps /appartment/ 301
+/apps/ /appartment/ 301
+/tr/apps /appartman/ 301
+/tr/apps/ /appartman/ 301

@@ -17,31 +17,17 @@ const app = (name: string, icon: string, tr: string, en: string) => {
   };
 };
 
-export const appGroups: { title: Text; apps: ReturnType<typeof app>[] }[] = [
-  {
-    title: { tr: "Girişimlerim", en: "My startups" },
-    apps: [
-      app("Zeytin", "zeytin", "İzmir'de indirimli sürpriz paketler", "Discounted surprise food bags in Izmir"),
-      app("CyprusGO", "cyprusgo", "Kıbrıs'ta otobüs, servis ve taksi", "Buses, shuttles and taxis in Cyprus"),
-    ],
-  },
-  {
-    title: { tr: "Uygulamalar ve oyunlar", en: "Apps and games" },
-    apps: [
-      app("Pin Person", "pinperson", "Ünlünün doğduğu yeri haritada bul", "Pin where a famous person was born"),
-      app("Know My BOO!", "knowmyboo", "İki telefonla oynanan çift testi", "A couples quiz for two phones"),
-      app("23.59 PARTY", "party", "15 oyunlu çevrimiçi yılbaşı partisi", "An online New Year party with 15 games"),
-      app("BırakGez", "birakgez", "Bavulunu bir dükkâna bırak, gez", "Leave your bags at a local shop"),
-      app("5x5x5", "5x5x5", "Gerilim bulmacası, bilgisayarda oynanır", "Horror puzzle, played on a computer"),
-      app("Grandma's Couch", "grandmas-couch", "3D kazı oyunu, bilgisayarda oynanır", "3D digging game, played on a computer"),
-    ],
-  },
-  {
-    title: { tr: "Geliştirdiğim diğer projeler", en: "Also building" },
-    apps: [
-      app("SkyRidge", "skyridge", "Uçan adalarda parti oyunu", "A party game on floating islands"),
-      app("Almost Abroad", "almost-abroad", "Birlikte oynanan yolculuk oyunu", "A co-op road trip game"),
-      app("AJANS", "ajans", "Yapay zekâ ajanlarını yöneten araç", "A tool that coordinates AI agents"),
-    ],
-  },
+/** From the top floor down: the most valuable ones live at the top. */
+export const floors = [
+  app("Zeytin", "zeytin", "İzmir'de indirimli sürpriz paketler", "Discounted surprise food bags in Izmir"),
+  app("CyprusGO", "cyprusgo", "Kıbrıs'ta otobüs, servis ve taksi", "Buses, shuttles and taxis in Cyprus"),
+  app("Pin Person", "pinperson", "Ünlünün doğduğu yeri haritada bul", "Pin where a famous person was born"),
+  app("Know My BOO!", "knowmyboo", "İki telefonla oynanan çift testi", "A couples quiz for two phones"),
+  app("23.59 PARTY", "party", "15 oyunlu çevrimiçi yılbaşı partisi", "An online New Year party with 15 games"),
+  app("BırakGez", "birakgez", "Bavulunu bir dükkâna bırak, gez", "Leave your bags at a local shop"),
+  app("5x5x5", "5x5x5", "Gerilim bulmacası, bilgisayarda oynanır", "Horror puzzle, played on a computer"),
+  app("Grandma's Couch", "grandmas-couch", "3D kazı oyunu, bilgisayarda oynanır", "3D digging game, played on a computer"),
+  app("SkyRidge", "skyridge", "Uçan ada partisi, yapım aşamasında", "A party game on floating islands, in the works"),
+  app("Almost Abroad", "almost-abroad", "Birlikte yolculuk oyunu, yapım aşamasında", "A co-op road trip game, in the works"),
+  app("AJANS", "ajans", "Yapay zekâ ajanlarını yöneten araç", "A tool that coordinates AI agents"),
 ];
