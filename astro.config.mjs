@@ -6,5 +6,5 @@ export default defineConfig({
   output: "static",
   trailingSlash: "ignore",
   redirects: { "/cv": "/Baha-Yenici-CV.pdf", "/tr/cv": "/Baha-Yenici-CV-TR.pdf" },
-  integrations: [sitemap({ filter: (page) => !page.includes("/cv"), i18n: { defaultLocale: "en", locales: { en: "en", tr: "tr" } } })],
+  integrations: [sitemap({ customPages: ["https://baha.is-a.dev/grandmascouch/", "https://baha.is-a.dev/birakgez/", "https://baha.is-a.dev/5x5x5/"], filter: (page) => !page.includes("/cv"), i18n: { defaultLocale: "en", locales: { en: "en", tr: "tr" } } })],
 });

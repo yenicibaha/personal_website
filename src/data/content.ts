@@ -157,8 +157,8 @@ export const projects: Project[] = [
     tech: "TypeScript, three.js, Vite",
     image: koltuk,
     alt: { en: "Babaannenin Koltuğu main menu with grandma's green floral couch", tr: "Babaannenin yeşil çiçekli koltuğuyla Babaannenin Koltuğu ana menüsü" },
-    live: { url: "https://baha.is-a.dev/babanneminkoltugu/", label: { en: "Play", tr: "Oyna" } },
-    code: "https://github.com/yenicibaha/babaannenin-koltugu",
+    live: { url: "https://baha.is-a.dev/grandmascouch/", label: { en: "Play", tr: "Oyna" } },
+    code: "https://github.com/yenicibaha/grandmas-couch",
   },
   {
     name: "BırakGez",

@@ -69,6 +69,9 @@ const schema = {
     <meta property="og:image:alt" content={title} />
     <meta name="twitter:card" content="summary_large_image" />
     {index && <script type="application/ld+json" set:html={JSON.stringify(schema)} />}
+    <meta name="twitter:title" content={title} />
+    <meta name="twitter:description" content={description} />
+    <meta name="twitter:image" content={abs("/og.png")} />
     <meta name="theme-color" content="#000000" />
   </head>
   <body><slot /></body>

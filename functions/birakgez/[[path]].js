@@ -19,6 +19,9 @@ export async function onRequest({ request }) {
   const answer = await fetch(ORIGIN + url.pathname.slice(BASE.length) + url.search, { method: request.method, headers, body, redirect: "manual" });
 
   const result = new Response(answer.body, answer);
+  // The demo server marks its own address noindex, so only the address on this site is listed in search.
+  // Only the home page is: the other addresses are data, files and legal texts.
+  if (url.pathname === BASE + "/" && answer.ok) result.headers.delete("x-robots-tag");
   const cookie = result.headers.get("set-cookie");
   if (cookie) result.headers.set("set-cookie", cookie.replace("Path=/;", `Path=${BASE}/;`));
   return result;
