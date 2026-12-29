@@ -1,19 +1,24 @@
 ---
-import { Image } from "astro:assets";
+import { Image, getImage } from "astro:assets";
 import "@fontsource/chakra-petch/latin-500.css";
 import "@fontsource/chakra-petch/latin-ext-500.css";
 import "@fontsource/chakra-petch/latin-700.css";
 import "@fontsource/chakra-petch/latin-ext-700.css";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
-import { floors } from "../data/apps";
+import { flats } from "../data/apps";
+import building from "../assets/appartman/building.webp";
+import shutter from "../assets/appartman/shutter.webp";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
-const title = tr ? "Baha Yenici Appartmanı – Uygulamalarım" : "Baha Yenici Appartment – My apps";
+const title = tr ? "Baha Apartmanı – Baha Yenici'nin uygulamaları" : "Baha Apartments – Apps by Baha Yenici";
 const description = tr
-  ? "Baha Yenici'nin uygulamaları ve oyunları, her katta bir tane: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri."
-  : "Apps and games by Baha Yenici, one on every floor: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.";
+  ? "Baha Yenici'nin uygulamaları ve oyunları, her pencerede bir tane: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri."
+  : "Apps and games by Baha Yenici, one behind every window: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.";
+const leaf = (await getImage({ src: shutter, width: 208, format: "webp" })).src;
+// The render is 480 x 1660 units; the windows sit on this grid.
+const at = (i: number) => `--x:${i % 2 ? 296 : 80};--y:${168 + Math.floor(i / 2) * 204}`;
 ---
 
 <Layout lang={lang} title={title} description={description} path={tr ? "/appartman/" : "/appartment/"} alternates={{ en: "/appartment/", tr: "/appartman/" }}>
@@ -22,83 +27,108 @@ const description = tr
       <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
       {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
     </nav>
-    <main>
-      <svg class="top-of-house" viewBox="0 0 400 74" aria-hidden="true">
-        <g fill="none" stroke="#8a8a8a" stroke-width="2.500">
-          <path d="M70 74V14M54 22H86M58 32H82" />
-          <path d="M318 74V52M301 34A19 19 0 0 0 331 57ZM316 45 330 32" />
-        </g>
-        <path d="M118 74V58M176 74V58" stroke="#8a8a8a" stroke-width="4" />
-        <path d="M108 26H186V60H108z" fill="#2b2b2b" stroke="#8a8a8a" stroke-width="2.500" />
-        <path d="M108 38H186M108 49H186" stroke="#8a8a8a" stroke-width="1.500" />
-        <path d="M232 74V44H262V74M226 44H268" fill="#2b2b2b" stroke="#8a8a8a" stroke-width="2.500" />
-      </svg>
-      <div class="roof"><h1>Baha Yenici {tr ? "Appartmanı" : "Appartment"}</h1></div>
-      <ol class="floors" reversed>
-        {floors.map((a, i) => (
-          <li>
-            <a href={a.url}>
-              <span class="no" aria-hidden="true">{floors.length - i}</span>
-              <span class="window"><Image src={a.icon} alt="" width={64} height={64} densities={[1, 2, 3]} loading={i < 7 ? "eager" : "lazy"} /></span>
-              <span class="what"><strong>{a.name}</strong><span>{a.text[lang]}</span><span class="go">{a.label[lang]}</span></span>
-            </a>
+    <main style={`--leaf:url(${leaf})`}>
+      <Image class="building" src={building} alt="" widths={[480, 800, 1152]} sizes="(max-width: 480px) 100vw, 480px" loading="eager" decoding="sync" fetchpriority="high" />
+      <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
+      <ul class="flats">
+        {flats.map((a, i) => (
+          <li style={at(i)}>
+            <a class="room" href={a.url} tabindex="-1" aria-hidden="true"><Image src={a.icon} alt="" width={90} height={90} densities={[1, 2, 3]} loading="eager" /></a>
+            <button class="shutters" type="button" aria-expanded="true" aria-label={tr ? `${a.name} penceresi` : `${a.name} window`}><i></i><i></i></button>
+            <a class="plate" href={a.url}><strong>{a.name}</strong><span>{a.text[lang]}</span></a>
           </li>
         ))}
-      </ol>
-      <div class="ground">
-        <svg viewBox="0 0 96 120" aria-hidden="true">
-          <path d="M0 20H96" stroke="#ededed" stroke-width="6" />
-          <path d="M12 120V32H84V120M48 32V120" fill="#17130c" stroke="#8a8a8a" stroke-width="3" />
-          <path d="M20 40H40V84H20zM56 40H76V84H56z" fill="#ffd98a" />
-          <path d="M42 92V104M54 92V104" stroke="#ededed" stroke-width="3" />
-        </svg>
-        <div class="bells">
-          <h2>{tr ? "Zile bas" : "Ring the bell"}</h2>
-          <ul>
-            <li><a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a></li>
-            <li><a href={links.linkedin}>LinkedIn</a></li>
-            <li><a href={links.github}>GitHub</a></li>
-          </ul>
-        </div>
-      </div>
+        <li style={at(flats.length)}>
+          <a class="room" href={`mailto:${links.email}`} tabindex="-1" aria-hidden="true"><b>{tr ? "KİRALIK" : "TO LET"}</b></a>
+          <button class="shutters" type="button" aria-expanded="true" aria-label={tr ? "Boş dairenin penceresi" : "Window of the empty flat"}><i></i><i></i></button>
+          <a class="plate" href={`mailto:${links.email}`}><strong>{tr ? "Boş daire" : "Empty flat"}</strong><span>{tr ? "Fikrin mi var? Yaz" : "Got an idea? Write"}</span></a>
+        </li>
+      </ul>
+      <button class="door" type="button" aria-label={tr ? "Bütün pencereleri aç veya kapat" : "Open or close every window"}></button>
+      <ul class="bells">
+        <li><a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a></li>
+        <li><a href={links.linkedin}>LinkedIn</a></li>
+        <li><a href={links.github}>GitHub</a></li>
+      </ul>
+      <p class="hint">{tr ? "Pencerelere dokun. Kapı hepsini açıp kapatır." : "Tap the shutters. The door works them all."}</p>
     </main>
   </div>
 </Layout>
 
+<script>
+  const all = [...document.querySelectorAll<HTMLButtonElement>(".shutters")];
+  const set = (b: HTMLButtonElement, open: boolean) => b.setAttribute("aria-expanded", String(open));
+  const isOpen = (b: HTMLButtonElement) => b.getAttribute("aria-expanded") === "true";
+  let timers: number[] = [];
+  const setAll = (open: boolean) => {
+    timers.forEach(clearTimeout);
+    timers = all.map((b, i) => window.setTimeout(() => set(b, open), i * 90));
+  };
+  const seen = new IntersectionObserver((entries) => {
+    entries.filter((e) => e.isIntersecting).forEach((e, i) => {
+      seen.unobserve(e.target);
+      const b = e.target as HTMLButtonElement;
+      timers[all.indexOf(b)] = window.setTimeout(() => set(b, true), 500 + i * 160);
+    });
+  }, { threshold: 0.6 });
+  all.forEach((b, i) => {
+    set(b, false);
+    // What is on screen opens by itself; the rest waits until it is scrolled to.
+    if (b.getBoundingClientRect().bottom < innerHeight) timers[i] = window.setTimeout(() => set(b, true), 700 + i * 160);
+    else seen.observe(b);
+    b.addEventListener("click", () => { clearTimeout(timers[i]); seen.unobserve(b); set(b, !isOpen(b)); });
+  });
+  document.querySelector(".door")!.addEventListener("click", () => {
+    all.forEach((b) => seen.unobserve(b));
+    setAll(!all.some(isOpen));
+  });
+</script>
+
 <style>
-  .street { max-width: 480px; margin: 0 auto; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
-  h1, h2, strong { font-weight: 700; }
-  a { text-decoration: none; }
-  nav { display: flex; justify-content: space-between; }
-  nav a { padding: 10px 4px; color: var(--muted); }
-  nav a:hover { color: var(--text); }
-  main { max-width: none; border: 0; }
-  .top-of-house { display: block; width: 100%; padding: 0 12px; }
-  /* The roof slab hangs over the walls. */
-  .roof { background: var(--text); color: var(--bg); padding: 12px 8px; text-align: center; }
-  h1 { font-size: clamp(20px, 6.2vw, 32px); letter-spacing: 0; margin: 0; white-space: nowrap; }
-  .floors, .ground { margin: 0 10px; background: #101010; border: solid #3a3a3a; border-width: 0 2px; }
-  ol, ul { list-style: none; padding: 0; }
-  .floors li { border-bottom: 6px solid #3a3a3a; }
-  .floors a { display: flex; align-items: center; gap: 12px; min-height: 112px; padding: 12px 12px 12px 0; }
-  .no { flex: none; width: 34px; text-align: right; font-size: 20px; font-weight: 700; color: var(--muted); }
-  .window { flex: none; padding: 4px; background: #3a3a3a; border-bottom: 4px solid #8a8a8a; }
-  .window img { display: block; }
-  .what { flex: 1; min-width: 0; display: flex; flex-direction: column; line-height: 1.3; }
-  .what strong { font-size: 18px; }
-  .what span { font-size: 15px; color: var(--muted); }
-  .what .go { margin-top: 4px; font-size: 14px; color: #ffd98a; }
-  .floors a:hover, .floors a:active { background: #1c1c1c; }
-  .floors a:hover .window, .floors a:active .window { background: #ffd98a; }
-  .floors a:hover .go { text-decoration: underline; }
-  .floors a:focus-visible { outline-offset: -4px; }
-  .ground { display: flex; align-items: flex-end; gap: 20px; padding: 18px 16px 0; }
-  .ground svg { flex: none; width: 96px; display: block; }
-  .bells { flex: 1; min-width: 0; padding-bottom: 18px; }
-  h2 { font-size: 15px; padding: 0 0 8px; border: 0; color: var(--muted); }
-  .bells a { display: flex; align-items: center; justify-content: space-between; min-height: 44px; }
-  .bells a::after { content: ""; width: 14px; height: 14px; border-radius: 50%; background: #ffd98a; }
-  .bells li + li { border-top: 1px solid #3a3a3a; }
-  .bells a:hover { text-decoration: underline; }
-  main::after { content: ""; display: block; height: 8px; background: var(--text); }
+  :global(body:has(.street)) { padding: 0; }
+  .street {
+    font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; overflow: hidden;
+    background:
+      radial-gradient(1px 1px at 12% 60px, #fff, transparent), radial-gradient(1px 1px at 34% 118px, #cfd8ff, transparent), radial-gradient(1.5px 1.5px at 58% 52px, #fff, transparent),
+      radial-gradient(1px 1px at 83% 96px, #fff, transparent), radial-gradient(1px 1px at 93% 190px, #cfd8ff, transparent), radial-gradient(1px 1px at 6% 240px, #fff, transparent),
+      linear-gradient(#060914, #16203c 60%, #2a2a3c 92%, #000);
+  }
+  nav { display: flex; justify-content: space-between; max-width: 480px; margin: 0 auto; }
+  nav a { padding: 12px 16px; color: #c3c8d8; text-decoration: none; }
+  nav a:hover { color: #fff; }
+  main { position: relative; max-width: 480px; margin: 0 auto; border: 0; container-type: inline-size; }
+  main > *, li { --u: calc(100cqw / 480); }
+  .building { display: block; width: 100%; height: auto; aspect-ratio: 480 / 1660; }
+  ul { list-style: none; padding: 0; margin: 0; }
+  h1 {
+    position: absolute; left: calc(112 * var(--u)); top: calc(48 * var(--u)); width: calc(256 * var(--u)); height: calc(52 * var(--u)); margin: 0;
+    display: grid; place-items: center; font-size: calc(31 * var(--u)); font-weight: 700; letter-spacing: 0; line-height: 1; white-space: nowrap;
+    color: #ffe9d2; text-shadow: 0 0 calc(3 * var(--u)) #ff9d5c, 0 0 calc(12 * var(--u)) #ff5a2a, 0 0 calc(30 * var(--u)) #ff3c1f;
+  }
+  .flats li { position: absolute; left: calc(var(--x) * var(--u)); top: calc(var(--y) * var(--u)); width: calc(104 * var(--u)); }
+  .room { display: grid; place-items: center; height: calc(120 * var(--u)); text-decoration: none; }
+  .room img { width: calc(84 * var(--u)); height: auto; border-radius: calc(6 * var(--u)); box-shadow: 0 calc(5 * var(--u)) calc(12 * var(--u)) rgb(60 20 0 / 0.6); }
+  .room b { padding: calc(10 * var(--u)) calc(7 * var(--u)); background: #f4efe2; color: #b3201a; font-size: calc(17 * var(--u)); line-height: 1; transform: rotate(-4deg); box-shadow: 0 calc(3 * var(--u)) calc(8 * var(--u)) rgb(60 20 0 / 0.5); }
+  .shutters { position: absolute; inset: 0 0 auto; height: calc(120 * var(--u)); padding: 0; border: 0; background: none; perspective: calc(620 * var(--u)); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .shutters i { position: absolute; top: 0; left: 0; width: 50%; height: 100%; background: var(--leaf) center / 100% 100%; transform-origin: 0 50%; transition: transform 0.9s cubic-bezier(0.3, 1.25, 0.5, 1), filter 0.9s; }
+  .shutters i + i { left: 50%; transform-origin: 100% 50%; background-image: none; }
+  .shutters i + i::before { content: ""; position: absolute; inset: 0; background: var(--leaf) center / 100% 100%; transform: scaleX(-1); }
+  .shutters[aria-expanded="true"] { pointer-events: none; }
+  .shutters[aria-expanded="true"] i { pointer-events: auto; transform: rotateY(-152deg); filter: brightness(0.8); }
+  .shutters[aria-expanded="true"] i + i { transform: rotateY(152deg); }
+  .plate {
+    position: absolute; left: calc(-26 * var(--u)); top: calc(133 * var(--u)); width: calc(156 * var(--u)); height: calc(40 * var(--u));
+    display: flex; flex-direction: column; justify-content: center; text-align: center; text-decoration: none; line-height: 1.15; white-space: nowrap;
+  }
+  .plate strong { font-size: calc(17 * var(--u)); font-weight: 700; color: #ffe3b8; }
+  .plate span { font-size: calc(15 * var(--u)); color: #c9c5bd; }
+  .plate:hover strong { text-decoration: underline; }
+  .door { position: absolute; left: calc(176 * var(--u)); top: calc(1416 * var(--u)); width: calc(128 * var(--u)); height: calc(188 * var(--u)); padding: 0; border: 0; background: none; cursor: pointer; }
+  .bells { position: absolute; left: calc(331 * var(--u)); top: calc(1437 * var(--u)); width: calc(110 * var(--u)); }
+  .bells a { display: flex; align-items: center; justify-content: space-between; height: calc(40.600 * var(--u)); padding: 0 calc(10 * var(--u)); font-size: calc(16 * var(--u)); color: #f1ede4; text-decoration: none; }
+  .bells a::after { content: ""; width: calc(12 * var(--u)); height: calc(12 * var(--u)); border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3cf, #e0a53a 60%, #7a4d10); }
+  .bells li + li { border-top: 1px solid #333; }
+  .bells a:hover { background: #262626; }
+  .hint { position: absolute; inset: calc(1629 * var(--u)) 0 auto; text-align: center; font-size: calc(15 * var(--u)); line-height: 1.3; color: #b9bdc9; }
+  @media (prefers-reduced-motion: reduce) { .shutters i { transition: none; } }
 </style>
