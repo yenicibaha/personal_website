@@ -1,0 +1,36 @@
+---
+import { links, type Lang } from "../data/content";
+interface Props { lang: Lang; label?: string }
+const { lang, label = links.email } = Astro.props;
+const tr = lang === "tr";
+---
+
+<button type="button" class="copy" data-email={links.email} data-done={tr ? "E-posta kopyalandı" : "Email copied"} title={tr ? "E-postayı kopyala" : "Copy the email"}>{label}</button>
+
+<script>
+  let note: HTMLElement | undefined, timer = 0;
+  const say = (text: string) => {
+    if (!note) { note = document.createElement("p"); note.className = "note"; note.setAttribute("role", "status"); document.body.append(note); }
+    const n = note;
+    // The empty status has to be on the page first, or screen readers skip the message.
+    requestAnimationFrame(() => { n.textContent = text; n.classList.add("on"); });
+    clearTimeout(timer); timer = window.setTimeout(() => n.classList.remove("on"), 2600);
+  };
+  const copy = async (text: string) => {
+    try { await navigator.clipboard.writeText(text); return true; } catch {}
+    const field = document.createElement("textarea");
+    field.value = text; field.style.cssText = "position:fixed;opacity:0"; document.body.append(field); field.select();
+    const done = document.execCommand("copy"); field.remove();
+    return done;
+  };
+  document.querySelectorAll<HTMLButtonElement>(".copy").forEach((b) =>
+    b.addEventListener("click", async () => say((await copy(b.dataset.email!)) ? `${b.dataset.done}: ${b.dataset.email}` : b.dataset.email!)));
+</script>
+
+<style is:global>
+  .copy { padding: 0; border: 0; background: none; color: inherit; font: inherit; text-shadow: inherit; text-decoration: underline 1px; text-underline-offset: 3px; cursor: pointer; }
+  .copy:hover { text-decoration-thickness: 2px; }
+  .note { position: fixed; z-index: 10; left: 50%; bottom: calc(20px + env(safe-area-inset-bottom)); width: max-content; max-width: calc(100vw - 32px); padding: 11px 18px; background: #ffd9a0; color: #23130a; font-weight: 600; text-align: center; opacity: 0; transform: translate(-50%, 10px); transition: opacity 0.2s, transform 0.2s; pointer-events: none; }
+  .fly .note { bottom: calc(84px + env(safe-area-inset-bottom)); }
+  .note.on { opacity: 1; transform: translate(-50%, 0); }
+</style>

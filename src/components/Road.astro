@@ -1,0 +1,25 @@
+---
+// A long road behind the page. Scrolling drives the car; it passes behind the boxes and shows in the gaps.
+---
+
+<canvas class="road" aria-hidden="true"></canvas>
+
+<script>
+  const canvas = document.querySelector<HTMLCanvasElement>(".road")!;
+  const start = async () => {
+    try {
+      const { createRoad } = await import("../scripts/road");
+      const road = createRoad(canvas, matchMedia("(prefers-reduced-motion: reduce)").matches);
+      let wide = innerWidth;
+      addEventListener("scroll", () => road.drive(scrollY), { passive: true });
+      addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; road.resize(); } });
+      canvas.classList.add("ready");
+    } catch {} // Without WebGL the sky alone stays behind the page.
+  };
+  document.readyState === "complete" ? start() : addEventListener("load", start);
+</script>
+
+<style>
+  .road { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
+  .road.ready { opacity: 1; }
+</style>

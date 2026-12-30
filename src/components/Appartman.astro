@@ -5,17 +5,18 @@ import "@fontsource/chakra-petch/latin-500.css";
 import "@fontsource/chakra-petch/latin-ext-500.css";
 import "@fontsource/chakra-petch/latin-700.css";
 import "@fontsource/chakra-petch/latin-ext-700.css";
+import CopyEmail from "./CopyEmail.astro";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
-import { flats, street, total } from "../data/apps";
+import { flats, street } from "../data/apps";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
-const empty = total - flats.length;
+const live = flats.filter((f) => f.live).toReversed();
 const title = tr ? "Baha Apartmanı – Baha Yenici'nin uygulamaları" : "Baha Apartments – Apps by Baha Yenici";
 const description = tr
-  ? `Baha Yenici'nin uygulamaları ve oyunları: ${total} daireli bir mahallede ışığı yanan ${flats.length} pencere. Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
-  : `Apps and games by Baha Yenici: ${flats.length} lit windows in a street of ${total} flats. Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
+  ? `Baha Yenici'nin yayındaki ${live.length} uygulaması ve oyunu, ışığı yanan pencerelerde: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
+  : `${live.length} live apps and games by Baha Yenici, each behind a lit window: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
 
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/appartman/*.webp", { eager: true });
 const textures: Record<string, string> = {};
@@ -31,10 +32,12 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
     <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
     {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
   </nav>
+  <button type="button" class="play small" data-go={tr ? "Uçur" : "Fly"} data-stop={tr ? "Durdur" : "Stop"}></button>
   <main class="street">
     <section class="start" id="kapi">
       <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
-      <p>{tr ? "Kaydır, kuş yukarı uçsun." : "Scroll and the bird flies up."}</p>
+      <button type="button" class="play big">{tr ? "Kuşu uçur" : "Fly the bird"}</button>
+      <p class="or">{tr ? "ya da kaydır" : "or scroll"}</p>
     </section>
     <ol>
       {flats.map((f, i) => (
@@ -53,10 +56,10 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
       ))}
     </ol>
     <section class="end" id="mahalle">
-      <h2>{tr ? `${flats.length} ışık yanıyor` : `${flats.length} lights are on`}</h2>
-      <p>{tr ? `Karanlık ${empty} daire, gelecekteki projelerimi bekliyor.` : `The ${empty} dark flats are waiting for my future projects.`}</p>
+      <h2>{tr ? `${live.length} uygulamam yayında` : `${live.length} of my apps are live`}</h2>
+      <ul class="live">{live.map((f) => <li><a href={f.url}>{f.name}</a></li>)}</ul>
       <p class="contact-links">
-        <a href={`mailto:${links.email}`}>{tr ? "E-posta" : "Email"}</a>
+        <CopyEmail lang={lang} label={tr ? "E-postamı kopyala" : "Copy my email"} />
         <a href={links.linkedin}>LinkedIn</a>
         <a href={links.github}>GitHub</a>
       </p>
@@ -65,7 +68,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   <nav class="dock" aria-label={tr ? "Daireler" : "Flats"}>
     {flats.map((f, i) => <a href={`#daire-${i + 1}`} aria-label={f.name} title={f.name}><Image src={f.icon} alt="" width={32} height={32} densities={[1, 2, 3]} /></a>)}
   </nav>
-  <p class="toast" role="status" data-text={tr ? "Bu daire henüz boş. İleride bir projem taşınacak." : "Nobody lives here yet. A future project will move in."}></p>
+  <p class="toast" role="status" data-text={tr ? "Bu daire boş. Işığı yananlara uğra." : "This flat is empty. Try the lit ones."}></p>
   <script type="application/json" id="city-data" set:html={JSON.stringify(city)} />
 </Layout>
 
@@ -73,7 +76,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   import { createCity } from "../scripts/city";
 
   const canvas = document.querySelector<HTMLCanvasElement>(".city")!, toast = document.querySelector<HTMLElement>(".toast")!;
-  const items = [...document.querySelectorAll<HTMLElement>(".street li")], tabs = [...document.querySelectorAll<HTMLElement>(".dock a")];
+  const items = [...document.querySelectorAll<HTMLElement>(".street ol > li")], tabs = [...document.querySelectorAll<HTMLElement>(".dock a")];
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   let hush = 0;
   const onEmpty = () => { toast.textContent = toast.dataset.text!; toast.classList.add("on"); clearTimeout(hush); hush = window.setTimeout(() => { toast.classList.remove("on"); toast.textContent = ""; }, 3200); };
@@ -91,6 +94,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
     const update = () => {
       const u = where(), near = Math.round(u), k = Math.abs(u - near) < 0.34 ? near : -1;
       still ? town.jump(near) : town.fly(u);
+      root.classList.toggle("away", u > 0.3);
       if (k === now) return;
       now = k;
       items.forEach((li, i) => li.classList.toggle("on", i + 1 === k));
@@ -104,16 +108,38 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
     addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") town.point(e.clientX, e.clientY); }, { passive: true });
     document.querySelector(".street")!.addEventListener("click", (e) => {
       const m = e as MouseEvent;
-      if (!(m.target as Element).closest("a, .card")) town.knock(m.clientX, m.clientY);
+      if (!(m.target as Element).closest("a, button, .card")) town.knock(m.clientX, m.clientY);
     });
+    // Play: glides from one lit window to the next and rests at each, until the visitor takes over.
+    const last = items.length + 1, FLY = 2300, REST = 2600;
+    let trip = 0;
+    const stop = () => { cancelAnimationFrame(trip); trip = 0; root.classList.remove("playing"); };
+    const play = () => {
+      let from = where() > last - 0.05 ? 0 : where(), to = Math.floor(from + 0.02) + 1, since = performance.now();
+      root.classList.add("playing");
+      if (from === 0) scrollTo({ top: 0, behavior: "instant" });
+      const next = (ms: number) => {
+        const t = Math.max(0, ms - since), span = Math.max(500, FLY * (to - from));
+        scrollTo({ top: (from + (to - from) * Math.min(1, t / span)) * step, behavior: "instant" });
+        if (t > span && to >= last) return stop();
+        if (t > span + REST) { from = to; to++; since = ms; }
+        trip = requestAnimationFrame(next);
+      };
+      trip = requestAnimationFrame(next);
+    };
+    document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => (trip ? stop() : play())));
+    for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, (e) => { if (trip && !(e.target as Element).closest?.(".play")) stop(); }, { passive: true });
+    document.querySelector(".dock")!.addEventListener("click", stop);
     document.addEventListener("visibilitychange", () => town.pause(document.hidden));
   }
 </script>
 
 <style is:global>
-  body:has(.city) { padding: 0; background: linear-gradient(#05071a, #1a1c45 55%, #3a2850 80%, #0b0c1d) fixed; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
+  body:has(.city) { padding: 0; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
 </style>
 <style>
+  /* On html, not body: a body background would cover the canvas behind the page. */
+  :global(html:has(.city)) { background: linear-gradient(#05071a, #1a1c45 55%, #3a2850 80%, #0b0c1d) fixed; }
   .city { position: fixed; inset: 0; z-index: -1; display: none; width: 100%; height: 100lvh; opacity: 0; transition: opacity 0.8s; }
   .city.ready { opacity: 1; }
   :global(.fly) .city { display: block; }
@@ -121,13 +147,27 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   .bar a { padding: 14px 18px; text-decoration: none; text-shadow: 0 1px 6px #000; }
   .bar a:hover, .go:hover { text-decoration: underline; text-decoration-thickness: 2px; }
   main { max-width: none; border: 0; background: none; }
-  section { border: 0 !important; }
+  section { margin: 0; border: 0; background: none; }
   ol { list-style: none; margin: 0; padding: 0; }
   h1 { margin: 0 0 8px; font-size: clamp(42px, 11vw, 92px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
   h2 { padding: 0; border: 0; font-weight: 700; }
   .start, .end { display: flex; flex-direction: column; align-items: center; padding: 104px 16px 0; text-align: center; font-size: 19px; text-shadow: 0 2px 14px #000, 0 0 40px #05071a; }
   .end { padding-top: 56px; }
   .end h2 { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; margin-bottom: 6px; }
+  .live { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; max-width: min(1000px, 100%); margin: 0; padding: 0; list-style: none; }
+  .live li { padding: 0; }
+  .live a { color: #ffd9a0; }
+  .play { border: 0; background: #ffd9a0; color: #23130a; font: 700 18px/1 "Chakra Petch", sans-serif; cursor: pointer; }
+  .play::before { content: ""; display: inline-block; margin-right: 9px; border: solid transparent; border-width: 7px 0 7px 12px; border-left-color: currentColor; vertical-align: -2px; }
+  .play:hover { background: #ffe8c4; }
+  .play.big { margin-top: 10px; padding: 15px 24px; border-radius: 12px; }
+  .play.small { position: fixed; z-index: 3; top: 8px; left: 50%; padding: 11px 15px; border-radius: 10px; font-size: 16px; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
+  .play.small::after { content: attr(data-go); }
+  :global(.playing) .play.small::after { content: attr(data-stop); }
+  :global(.playing) .play.small::before { width: 12px; height: 13px; border-width: 0 4px; border-color: currentColor; }
+  :global(.playing) .play.small, :global(.away) .play.small { opacity: 1; visibility: visible; }
+  :global(html:not(.fly)) .play, :global(html:not(.fly)) .or { display: none; }
+  .or { margin-top: 8px; font-size: 16px; }
   .contact-links { display: flex; gap: 22px; margin-top: 8px; }
   .card { display: flex; gap: 14px; max-width: 460px; margin: 0 auto; padding: 16px 18px; background: rgb(8 10 26 / 0.86); border: 1px solid rgb(255 205 140 / 0.28); border-radius: 14px; font-size: 16px; line-height: 1.4; }
   .card img { flex: none; width: 56px; height: 56px; border-radius: 12px; }
@@ -145,10 +185,10 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   :global(html:not(.fly)) .end { padding-bottom: 64px; }
 
   /* Every flat is one screen of scrolling; its card waits at the bottom. */
-  :global(.fly) .start, :global(.fly) li { height: 110vh; height: 110lvh; padding-bottom: 0; }
+  :global(.fly) .start, :global(.fly) ol > li { height: 110vh; height: 110lvh; padding-bottom: 0; }
   :global(.fly) .end { height: 100vh; height: 100lvh; }
   :global(.fly) .card { position: fixed; z-index: 2; left: 16px; right: 16px; bottom: calc(68px + env(safe-area-inset-bottom)); opacity: 0; visibility: hidden; transform: translateY(14px); transition: opacity 0.35s, transform 0.35s, visibility 0.35s; }
-  :global(.fly) li.on .card { opacity: 1; visibility: visible; transform: none; }
+  :global(.fly) ol > li.on .card { opacity: 1; visibility: visible; transform: none; }
   :global(.fly) .dock { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: center; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(4 5 16 / 0.85) 40%); }
   .dock a { flex: 0 1 48px; display: grid; place-items: center; height: 46px; opacity: 0.6; transition: opacity 0.2s, transform 0.2s; }
   .dock img { width: 28px; height: 28px; border-radius: 7px; }

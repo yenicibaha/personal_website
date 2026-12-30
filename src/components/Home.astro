@@ -1,7 +1,8 @@
 ---
 import { Image } from "astro:assets";
 import Layout from "../layouts/Layout.astro";
-import Space from "./Space.astro";
+import CopyEmail from "./CopyEmail.astro";
+import Road from "./Road.astro";
 import { education, jobs, links, projects, repos, skills, ui, type Lang } from "../data/content";
 
 const { lang } = Astro.props as { lang: Lang };
@@ -9,7 +10,7 @@ const t = ui[lang];
 ---
 
 <Layout lang={lang} title={t.title} description={t.description} path={lang === "en" ? "/" : "/tr/"}>
-  <Space />
+  <Road />
   <header class="top">
     <nav>
       <a href="#projects">{t.projects}</a>
@@ -112,7 +113,7 @@ const t = ui[lang];
       <h2>{t.contact}</h2>
       <p class="cell">{t.contactText}</p>
       <ul class="contact">
-        <li><a href={`mailto:${links.email}`}>{links.email}</a></li>
+        <li><CopyEmail lang={lang} /></li>
         <li><a href={links.linkedin}>LinkedIn</a></li>
       </ul>
     </section>

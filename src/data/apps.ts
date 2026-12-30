@@ -14,6 +14,7 @@ const app = (name: string, icon: string, tr: string, en: string) => {
     text: { tr, en } as Text,
     tech: project.tech,
     url: (project.live?.url ?? project.code)!,
+    live: Boolean(project.live),
     label: project.live?.label ?? ({ tr: "GitHub", en: "GitHub" } as Text),
   };
 };

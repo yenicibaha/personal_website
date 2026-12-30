@@ -5,27 +5,36 @@
   --text: #ededed;
   --muted: #a3a3a3;
   --line: rgb(190 200 255 / 0.17);
-  --sheet: rgb(5 7 20 / 0.8);
+  --sheet: rgb(5 7 20 / 0.76);
+  --gap: 150px;
   --pad: 24px;
 }
 
 * { box-sizing: border-box; margin: 0; }
-html { scroll-behavior: smooth; }
-body { background: var(--bg); color: var(--text); font: 400 17px/1.6 "Inter", system-ui, sans-serif; padding: 32px 24px 64px; }
-main, .top { max-width: 960px; margin: 0 auto; border: solid var(--line); border-width: 0 1px 1px; background: var(--sheet); }
-main { background: linear-gradient(rgb(5 7 20 / 0.25), var(--sheet) 520px); }
+html {
+  scroll-behavior: smooth; scroll-padding-top: 16px;
+  background:
+    radial-gradient(60% 45% at 78% 12%, rgb(120 60 200 / 0.4), transparent),
+    radial-gradient(55% 40% at 12% 22%, rgb(30 90 190 / 0.38), transparent),
+    linear-gradient(#04050f, #0b0d2a 45%, #0a0718) fixed;
+}
+body { color: var(--text); font: 400 17px/1.6 "Inter", system-ui, sans-serif; padding: 32px 24px 64px; }
+main, .top { max-width: 960px; margin: 0 auto; }
+.top, section { background: var(--sheet); border: 1px solid var(--line); }
+/* Boxes with an open stretch between them: the road behind shows there. */
+section { border-top: 0; }
+#projects, #github, #experience, #contact { margin-top: var(--gap); border-top: 1px solid var(--line); }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
-.top { display: flex; justify-content: space-between; border-top-width: 1px; }
+.top { display: flex; justify-content: space-between; }
 .top nav, .top div { display: flex; }
 .top a { display: flex; align-items: center; height: 56px; padding: 0 var(--pad); text-decoration: none; border-right: 1px solid var(--line); }
 .top div a { border-right: 0; border-left: 1px solid var(--line); }
 .top a:hover { background: var(--text); color: var(--bg); }
 .top a:focus-visible { outline-offset: -4px; }
 
-section + section { border-top: 1px solid var(--line); }
 .cell { padding: 20px var(--pad); }
 h1, h2, h3, strong { font-weight: 600; }
 h1 { font-size: 46px; line-height: 1.1; letter-spacing: -0.02em; margin-bottom: 20px; }
@@ -34,7 +43,7 @@ h3 { font-size: 18px; line-height: 1.4; }
 .muted { color: var(--muted); }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 20px; }
 
-.intro { padding-bottom: 40px; text-align: center; }
+.intro { background: rgb(5 7 20 / 0.7); padding-bottom: 40px; text-align: center; }
 .intro > p { padding: 0 var(--pad); }
 .intro h1 { font-size: clamp(52px, 11vw, 104px); line-height: 1; letter-spacing: -0.045em; padding: 72px 0 64px; margin: 0; }
 .role { font-size: 18px; color: var(--muted); margin-bottom: 14px; }
@@ -59,8 +68,8 @@ h3 { font-size: 18px; line-height: 1.4; }
 .repos li { padding: 20px var(--pad); }
 .repos > :last-child:nth-child(3n + 1) { grid-column: 1 / -1; }
 .repos .muted { margin-top: 6px; font-size: 15px; }
-.contact a { display: block; padding: 20px var(--pad); text-align: center; }
-.contact a:hover { background: var(--text); color: var(--bg); }
+.contact a, .contact .copy { display: block; width: 100%; padding: 20px var(--pad); text-align: center; }
+.contact a:hover, .contact .copy:hover { background: var(--text); color: var(--bg); }
 
 .row { display: grid; grid-template-columns: 192px 1fr; }
 .row + .row { border-top: 1px solid var(--line); }
@@ -75,7 +84,7 @@ h3 { font-size: 18px; line-height: 1.4; }
   .posters article:last-child:nth-child(odd) .poster { border: 0; border-right: 1px solid var(--line); }
 }
 @media (max-width: 700px) {
-  :root { --pad: 16px; }
+  :root { --pad: 16px; --gap: 230px; }
   body { padding: 16px 16px 40px; font-size: 16px; }
   .top a { height: 48px; padding: 0 12px; }
   .lead { font-size: 19px; }
@@ -83,9 +92,10 @@ h3 { font-size: 18px; line-height: 1.4; }
   .intro .links { display: grid; grid-template-columns: auto auto; }
   .posters { grid-template-columns: 1fr; }
   .repos { grid-template-columns: 1fr 1fr; }
-  .contact a { padding-inline: 8px; }
+  .contact a, .contact .copy { padding-inline: 8px; }
   .row { grid-template-columns: 1fr; }
   .row > :first-child { border-right: 0; padding-bottom: 0; }
   .row > :last-child { padding-top: 2px; }
 }
+@media (max-width: 370px) { .top a { padding: 0 6px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
