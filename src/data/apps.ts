@@ -2,6 +2,8 @@ import type { ImageMetadata } from "astro";
 import { projects, type Lang } from "./content";
 
 type Text = Record<Lang, string>;
+const posters = import.meta.glob<{ default: ImageMetadata }>("../assets/previews/*.webp", { eager: true });
+const videos = import.meta.glob<string>("../assets/previews/*.mp4", { eager: true, query: "?url", import: "default" });
 const icons = import.meta.glob<{ default: ImageMetadata }>("../assets/apps/*.png", { eager: true });
 
 /** Links and buttons come from `projects`; only the short line and the icon live here. */
@@ -11,6 +13,9 @@ const app = (name: string, icon: string, tr: string, en: string) => {
   return {
     name,
     icon: icons[`../assets/apps/${icon}.png`].default,
+    /** Five silent seconds, 928 x 400, and their first picture. */
+    poster: posters[`../assets/previews/${icon}.webp`].default.src,
+    video: videos[`../assets/previews/${icon}.mp4`],
     text: { tr, en } as Text,
     tech: project.tech,
     url: (project.live?.url ?? project.code)!,
@@ -22,7 +27,7 @@ const app = (name: string, icon: string, tr: string, en: string) => {
 /** Floors of every building in the street, left to right: 121 flats in all. */
 export const street = [9, 12, 10, 13, 11, 14, 10, 12, 9, 11, 10];
 
-/** The flats with a light on, [building, floor], in the order the bird meets them: always upwards. */
+/** The flats with a light on, [building, floor], in the order the stork meets them: always upwards. */
 const homes = [[4, 1], [2, 2], [0, 4], [1, 6], [3, 7], [6, 7], [8, 8], [10, 9], [7, 11], [3, 12], [5, 13]];
 
 /** Most valuable first, so it gets the top flat. */

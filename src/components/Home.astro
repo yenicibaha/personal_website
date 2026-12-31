@@ -10,7 +10,7 @@ const t = ui[lang];
 ---
 
 <Layout lang={lang} title={t.title} description={t.description} path={lang === "en" ? "/" : "/tr/"}>
-  <Road />
+  <Road lang={lang} />
   <header class="top">
     <nav>
       <a href="#projects">{t.projects}</a>

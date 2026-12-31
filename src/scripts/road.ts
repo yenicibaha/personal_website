@@ -1,7 +1,7 @@
 import {
   AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group,
   HemisphereLight, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, ShaderMaterial, SphereGeometry,
-  SRGBColorSpace, Vector3, WebGLRenderer, type Material,
+  SRGBColorSpace, TextureLoader, Vector3, WebGLRenderer, type Material,
 } from "three";
 
 // The road keeps to one margin and changes sides wherever the page changes sections. It ends with the page.
@@ -9,7 +9,9 @@ const EYE = 2.6, FAR = 95, SHEET = 960;
 const SPEED = 0.024, START = 3; // road units per scrolled pixel, and where the page's top is
 const SWING = 2.4, TURN = 2.6, TURNS = 8; // how far a crossing goes sideways, how long it takes, the most there can be
 
-export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
+interface House { sign: string; textures: Record<string, string> }
+
+export function createRoad(canvas: HTMLCanvasElement, still: boolean, house: House, onStop: (atEnd: boolean) => void) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new Scene(), camera = new PerspectiveCamera(50, 1, 0.1, 400);
   const turns = new Array<number>(TURNS).fill(1e5);
@@ -141,29 +143,42 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
   put(car, new BoxGeometry(0.17, 0.11, 0.3), new MeshStandardMaterial({ color: "#3f6fae", roughness: 0.8 }), 0.17, 1.065, 0.02);
   scene.add(car);
 
-  // ---- the barrier where the road ends
-  const gate = new Group();
-  const stripes = picture(512, 48, (k) => { k.fillStyle = "#f6f6f2"; k.fillRect(0, 0, 512, 48); k.fillStyle = "#e5392f"; for (let i = -1; i < 9; i++) { k.beginPath(); k.moveTo(i * 64, 48); k.lineTo(i * 64 + 32, 48); k.lineTo(i * 64 + 64, 0); k.lineTo(i * 64 + 32, 0); k.fill(); } });
-  for (const h of [0.5, 0.82]) put(gate, new BoxGeometry(1.8, 0.2, 0.05), new MeshBasicMaterial({ map: stripes }), 0, h, 0);
-  for (const s of [-1, 1]) {
-    put(gate, new BoxGeometry(0.07, 0.95, 0.07), chrome, s * 0.72, 0.475, -0.05);
-    put(gate, ball, red, s * 0.72, 1.03, 0).scale.setScalar(0.075); put(gate, new PlaneGeometry(0.7, 0.7), glow(255, 60, 40), s * 0.72, 1.03, 0.09);
+  // ---- Baha Apartmanı, where the road ends. Same façade pictures and measures as in city.ts.
+  const home = new Group(), W = 4.64, FLOOR = 2.92, BASE = 2.52, FLOORS = 11;
+  const loader = new TextureLoader(), pic = (name: string) => { const t = loader.load(house.textures[name], () => wake()); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return new MeshBasicMaterial({ map: t }); };
+  const face = pic("redDark"), faceLit = pic("redLit"), shut = pic("screen"), film = pic("poster"), roof = pic("redRoof"), storey = new PlaneGeometry(W, FLOOR), opening = new PlaneGeometry(4.08, 1.76);
+  shut.color.set("#5a628c"); roof.transparent = true; roof.alphaTest = 0.25;
+  const night = new MeshBasicMaterial({ color: "#141c3c" }), stone = new MeshBasicMaterial({ color: "#5d6177" }), brick = new MeshBasicMaterial({ color: "#2a1c22" });
+  put(home, new BoxGeometry(W, BASE + FLOORS * FLOOR, 6), brick, 0, (BASE + FLOORS * FLOOR) / 2, -3.02);
+  put(home, new PlaneGeometry(W, BASE), pic("redDoorLit"), 0, BASE / 2);
+  for (let f = 0; f < FLOORS; f++) {
+    const base = BASE + f * FLOOR, lit = f === 1;
+    put(home, storey, lit ? faceLit : face, 0, base + FLOOR / 2);
+    put(home, opening, lit ? film : f % 3 ? night : shut, 0, base + 1.12, 0.02);
+    put(home, new BoxGeometry(W + 0.12, 0.125, 0.3), stone, 0, base - 0.06, 0.05);
   }
-  scene.add(gate);
+  put(home, new PlaneGeometry(4.8, 1.9), roof, 0, BASE + FLOORS * FLOOR + 0.95, 0.02);
+  put(home, new BoxGeometry(2.7, 0.44, 0.12), new MeshBasicMaterial({ color: "#14100e" }), 0, BASE - 0.02, 0.42);
+  put(home, new PlaneGeometry(2.6, 0.36), new MeshBasicMaterial({ map: picture(1040, 144, (k) => { k.fillStyle = "#14100e"; k.fillRect(0, 0, 1040, 144); k.fillStyle = "#ffd9a0"; k.font = "700 100px 'Inter', Arial, sans-serif"; k.textAlign = "center"; k.textBaseline = "middle"; k.fillText(house.sign, 520, 78, 980); }) }), 0, BASE - 0.02, 0.49);
+  put(home, new PlaneGeometry(7, 5), glow(255, 190, 110), 0, 1.4, 0.55);
+  scene.add(home);
 
-  let width = 0, height = 0, depth = 4, size = 0.6, focal = 1, reach = 1, target = scrollY, now = scrollY, pending = false, last = 0;
+  let width = 0, height = 0, depth = 4, size = 0.6, focal = 1, reach = 1, bottom = 1e9, enter = 0, target = scrollY, now = scrollY, pending = false, last = 0;
   const m = new Matrix4();
   function draw() {
     const s = START + now * SPEED, at = s + depth, base = y(at), here = side(at);
     uniforms.s.value = s; uniforms.base.value = base; uniforms.mid.value = SWING * here;
     // The camera stays behind the car, and the picture slides so that the road stands in its margin.
-    camera.position.x = SWING * here; camera.setViewOffset(width, height, -reach * here, height * (0.5 - HORIZON), width, height);
     sky.position.x = SWING * here - (reach * here * 190) / focal;
     const kx = slope(x, at), turn = (kx - slope(x, at - 1.2)) * 0.4, yaw = Math.atan(kx);
     car.position.set(x(at) + half * 0.42 * Math.cos(yaw), 0.01, -depth + half * 0.42 * Math.sin(yaw));
     car.rotation.set(Math.atan(slope(y, at)), -yaw * 0.95, MathUtils.clamp(turn, -0.08, 0.08), "YXZ");
     for (const w of wheels) w.rotation.x = -at / (0.19 * size);
-    const last = end - half * 0.6; gate.visible = last - s < FAR; gate.position.set(x(last), y(last) - base, -(last - s));
+    const wall = end + half * 0.2, k = home.scale.x; home.visible = wall - s < FAR; home.position.set(x(wall), y(wall) - base, -(wall - s));
+    // Going in: the camera leaves the car and glides to the door.
+    const e = MathUtils.smootherstep(enter, 0, 1);
+    camera.position.set(MathUtils.lerp(SWING * here, x(wall), e), MathUtils.lerp(EYE, y(wall) - base + 1.25 * k, e), MathUtils.lerp(0, -(wall - s) + 1.7 * k, e));
+    camera.setViewOffset(width, height, -reach * here * (1 - e), height * (0.5 - HORIZON) * (1 - e), width, height);
     const first = Math.ceil((s + 1.5) / GAP);
     for (let i = 0; i < COUNT; i++) {
       const p = (first + (i >> 1)) * GAP, k = Math.sqrt(1 + slope(x, p) ** 2), side = (i % 2 ? 1 : -1) * half * 1.2 * k;
@@ -180,6 +195,7 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
     if (Math.abs(now - target) < 0.3) now = target;
     draw();
     pending = now !== target;
+    if (!pending) onStop(target >= bottom - 4);
     if (pending) requestAnimationFrame(frame);
   }
   const wake = () => { if (!pending) { pending = true; last = performance.now(); requestAnimationFrame(frame); } };
@@ -192,7 +208,8 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
     });
     const early = width < 700 ? 120 : 240;
     turns.fill(1e5); gaps.slice(0, TURNS).forEach((g, i) => (turns[i] = START + Math.max(g - foot * height, early) * SPEED + depth));
-    end = START + Math.max(0, top.scrollHeight - innerHeight) * SPEED + depth + size * 1.25 + half * 2.4;
+    bottom = Math.max(1, top.scrollHeight - innerHeight);
+    end = START + bottom * SPEED + depth + size * 1.25 + half * 2.4;
     uniforms.end.value = end; wake();
   }
   const HORIZON = 0.24, foot = 0.84;
@@ -205,9 +222,18 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
     const margin = (width - SHEET) / 2, roomy = margin > 90, road = roomy ? Math.min(margin * 0.43, 170) : Math.min(width * 0.235, 120);
     reach = roomy ? SHEET / 2 + Math.min(margin * 0.5, 260) : width / 2 - road * 1.1;
     half = (road * depth) / focal; size = half * 0.88;
-    car.scale.setScalar(size); gate.scale.setScalar(half); uniforms.half_.value = half;
+    car.scale.setScalar(size); home.scale.setScalar((half * 3.7) / W); uniforms.half_.value = half;
     measure();
   }
   resize(); draw();
-  return { drive(top: number) { target = Math.max(0, top); wake(); }, resize, measure };
+  return {
+    drive(top: number) { target = Math.max(0, top); wake(); }, resize, measure,
+    /** Glides to the front door, then calls back. */
+    enter(done: () => void) {
+      const since = performance.now();
+      const step = (ms: number) => { enter = MathUtils.clamp((ms - since) / 1500, 0, 1); draw(); enter < 1 ? requestAnimationFrame(step) : done(); };
+      requestAnimationFrame(step);
+    },
+    leave() { enter = 0; wake(); },
+  };
 }
