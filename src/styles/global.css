@@ -31,9 +31,13 @@ a:hover { text-decoration-thickness: 2px; }
 .top { display: flex; justify-content: space-between; }
 .top nav, .top div { display: flex; }
 .top a { display: flex; align-items: center; height: 56px; padding: 0 var(--pad); text-decoration: none; border-right: 1px solid var(--line); }
+.top button { height: 56px; padding: 0 var(--pad); border: 0; border-left: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
+.top button svg { display: block; }
+.top button[aria-pressed="true"] .mute, .top button[aria-pressed="false"] .waves { display: none; }
+.top button[hidden] { display: none; }
 .top div a { border-right: 0; border-left: 1px solid var(--line); }
-.top a:hover { background: var(--text); color: var(--bg); }
-.top a:focus-visible { outline-offset: -4px; }
+.top a:hover, .top button:hover { background: var(--text); color: var(--bg); }
+.top a:focus-visible, .top button:focus-visible { outline-offset: -4px; }
 
 .cell { padding: 20px var(--pad); }
 h1, h2, h3, strong { font-weight: 600; }
@@ -86,7 +90,7 @@ h3 { font-size: 18px; line-height: 1.4; }
 @media (max-width: 700px) {
   :root { --pad: 16px; --gap: 230px; }
   body { padding: 16px 16px 345px; font-size: 16px; }
-  .top a { height: 48px; padding: 0 12px; }
+  .top a, .top button { height: 48px; padding: 0 12px; }
   .lead { font-size: 19px; }
   .intro h1 { padding: 56px 0 44px; }
   .intro .links { display: grid; grid-template-columns: auto auto; }
@@ -97,7 +101,8 @@ h3 { font-size: 18px; line-height: 1.4; }
   .row > :first-child { border-right: 0; padding-bottom: 0; }
   .row > :last-child { padding-top: 2px; }
 }
-@media (max-width: 370px) { .top a { padding: 0 6px; font-size: 14px; } }
+@media (max-width: 430px) { .top a, .top button { padding: 0 8px; font-size: 15px; } .top button svg { width: 20px; } }
+@media (max-width: 370px) { .top a, .top button { padding: 0 5px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 .credit { padding: 4px 10px; font-size: 9px; color: rgb(214 219 240 / 0.62); }
 .credit a { color: inherit; text-decoration: none; }

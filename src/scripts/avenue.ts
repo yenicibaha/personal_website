@@ -9,8 +9,8 @@ import { BLOCK, buildCity, EMPIRE, first, JOIN, KERB, second, SECOND, spot, type
 
 // The drive: down one avenue, right at the crossing, down the next one to the Empire State Building. Everything is drawn
 // live, so the car moves exactly as far as the page does.
-export interface Files { day: string; night: string; model: string; skin: string; covers: string[][]; insides: string[][] }
-interface Options { canvas: HTMLCanvasElement; signs: Sign[]; files: Files; words: { name: string; role: string }; still: boolean; onDraw: (u: number) => void }
+export interface Files { day: string; night: string; model: string; skin: string; partners: string[]; covers: string[][]; insides: string[][] }
+interface Options { canvas: HTMLCanvasElement; signs: Sign[]; files: Files; still: boolean; onDraw: (u: number) => void; onDrive: (speed: number, dt: number) => void }
 
 const BEND = 13, CURVE = (Math.PI * BEND) / 2, TURN = JOIN - BEND; // the right turn: its radius, its length, where it starts
 const HAZE = `vec3 haze(vec3 c, float d){ float k = smoothstep(30., 620., d)*.9; return mix(c, vec3(.088,.050,.135), k); }`;
@@ -31,7 +31,7 @@ const quads = (list: { sign: number; corners: number[][] }[], cell: (i: number) 
   const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(index); return g;
 };
 
-export async function createAvenue({ canvas, signs, files, words, still, onDraw }: Options) {
+export async function createAvenue({ canvas, signs, files, still, onDraw, onDrive }: Options) {
   const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" }); renderer.setPixelRatio(1); renderer.info.autoReset = false;
   const phone = Math.min(screen.width, screen.height) < 700, look = createLook(renderer), scene = new Scene(), camera = new PerspectiveCamera(46, 1, 0.3, 1400), city = new Group(); scene.add(city);
   const rest = () => new Promise<void>((done) => setTimeout(done)), time = { value: 0 };
@@ -42,7 +42,7 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
   };
   const wide = Math.min(renderer.capabilities.maxTextureSize, phone ? 2700 : 5400);
   const [day, night, skin, beetle] = await Promise.all([fetchPicture(files.day, wide), fetchPicture(files.night, wide), fetchPicture(files.skin), new GLTFLoader().loadAsync(files.model)]);
-  await rest(); const { chunks, small, neons, steam, ground, lights } = buildCity(signs);
+  await rest(); const { chunks, neons, steam, ground, lights } = buildCity(signs);
 
   // ---- houses
   const wall = new ShaderMaterial({ uniforms: { day: { value: day }, night: { value: night } }, vertexColors: true,
@@ -54,11 +54,10 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
       gl_FragColor = vec4(haze(k, d), 1.); }` });
   for (const { wall: a, plain: b } of chunks) { if (a.index.length) city.add(new Mesh(a.finish(lights), wall)); city.add(new Mesh(b.finish(lights), plain)); await rest(); }
 
-  // ---- screens. Small ones share one picture; each big one gets its own two.
+  // ---- screens. Far away they share one picture; near the car each has its own two.
   const board = document.createElement("canvas"); board.width = 2048; board.height = 750; const ink = board.getContext("2d")!; ink.fillStyle = "#10101c"; ink.fillRect(0, 0, 2048, 750);
   const shared = new CanvasTexture(board); shared.colorSpace = SRGBColorSpace; shared.anisotropy = 8; const cell = (i: number) => [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 3, 1 / 4, 1 / 3];
   const SCREEN = `vec3 led(vec3 c, vec2 at, float d){ vec2 f = fwidth(at); float dots = smoothstep(.22, .5, length(fract(at) - .5)); return c*(1. - .1*dots*(1. - smoothstep(.12, .4, max(f.x, f.y)))); }`;
-  city.add(new Mesh(quads(small, cell), new ShaderMaterial({ uniforms: { map: { value: shared } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} void main(){ gl_FragColor = vec4(haze(texture2D(map, u).rgb*1.02 + .004, d*.6), 1.); }` })));
   const big = signs.map((_, i) => {
     const p = spot(i), [x, y, w, h] = cell(i), uniforms = { a: { value: shared as Texture }, b: { value: shared as Texture }, ra: { value: [x, y, w, h] }, rb: { value: [x, y, w, h] }, turn: { value: 0 } };
     const face = new Mesh(new PlaneGeometry(p.w, p.h), new ShaderMaterial({ uniforms, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`,
@@ -75,8 +74,8 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
     k.textAlign = "center"; k.textBaseline = "middle"; k.font = `700 ${step * 0.86}px "Helvetica Neue", Helvetica, Arial, sans-serif`; k.fillStyle = tone; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.shadowBlur = 0; k.globalAlpha = 0.55; k.fillStyle = "#fff"; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.restore();
   }));
   city.add(new Mesh(quads(neons, (i) => [i / 12, 0, 1 / 12, 1]), lamp(names, 0.8)));
-  const title = paper(1536, 750, (k) => { const g = k.createLinearGradient(0, 0, 1536, 750); g.addColorStop(0, "#3417b8"); g.addColorStop(0.55, "#b3207f"); g.addColorStop(1, "#ff7a3c"); k.fillStyle = g; k.fillRect(0, 0, 1536, 750); k.fillStyle = "#fff"; k.font = '800 250px "Inter", "Helvetica Neue", Arial, sans-serif'; words.name.split(" ").forEach((w, i) => k.fillText(w, 84, 300 + i * 232, 1370)); k.font = '600 58px "Inter", "Helvetica Neue", Arial, sans-serif'; k.fillText(words.role, 92, 660, 1350); });
-  { const m = new Mesh(new PlaneGeometry(22, 22 / 2.048), lamp(title, 0.75)); m.position.set(...second(-KERB + 1.2, 19, 0)); city.add(m); }
+  // The companies, on the screen that faces the first avenue.
+  { const map = await fetchPicture(files.partners[phone ? 1 : 0]), m = new Mesh(new PlaneGeometry(22, 22 / 2.048), new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} ${SCREEN} void main(){ gl_FragColor = vec4(haze(led(texture2D(map, u).rgb, u*vec2(280., 136.7), d)*.86, d*.5), 1.); }` })); m.position.set(...second(-KERB + 1.2, 15, 0)); city.add(m); }
 
   // ---- steam from the manholes
   const puff = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time }, vertexShader: `varying vec2 u; varying float n; ${VARY} void main(){ u = uv; vec4 q = modelMatrix*vec4(0., 0., 0., 1.); n = q.x + q.z; w = q.xyz; vec4 e = viewMatrix*q; e.xy += position.xy; d = length(e.xyz); gl_Position = projectionMatrix*e; }`,
@@ -144,16 +143,17 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
   const party = createParty(still); party.group.position.set(...second(0, 0, EMPIRE)); party.group.rotation.y = -Math.PI / 2; scene.add(party.group);
 
   // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
-  const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), up = new Vector3(0, 1, 0);
+  const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), v2 = new Vector3(), PER_FIRST = signs.length / 2, up = new Vector3(0, 1, 0);
   let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9;
   const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
   const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
   const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
   const put = (o: Vector3, s: number, off: number, y: number) => { const p = road(s, off); o.set(p.x, y, p.z); return p.turn; };
   function draw(dt: number) {
-    const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s;
+    const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s; onDrive(v0, dt); party.near(u - count);
     put(eye, s, MathUtils.lerp(0, -b.side * (tall ? 1.6 : 2.6), hold), MathUtils.lerp(MathUtils.lerp(3.3, 2.9, hold), 2.5, last));
     put(aim, s + MathUtils.lerp(34, 60, last), 0, MathUtils.lerp(5.0, tall ? 32 : 26.5, last)); { const p = b.face.position; v.set(p.x, b.y - (tall ? 5.6 : 2.7), p.z); if (!b.two) v.x *= tall ? 0.93 : 0.6; else v.z = -JOIN + (p.z + JOIN) * (tall ? 0.93 : 0.6); }
+    { const at = PER_FIRST - 1 + 0.36, look_ = MathUtils.smoothstep(u, at - 0.24, at - 0.08) * (1 - MathUtils.smoothstep(u, at + 0.06, at + 0.24)); v2.set(...second(-KERB + 1.2, 13, 0)); aim.lerp(v2, look_ * (1 - hold) * 0.9); } // up at the companies before the turn
     aim.lerp(v, hold * (tall ? 0.9 : 0.82));
     camera.position.copy(eye); if (!still) { camera.position.y += Math.sin(time.value * 0.7) * 0.025; camera.position.x += Math.sin(time.value * 0.43) * 0.03; } camera.up.copy(up); camera.lookAt(aim);
     camera.fov = MathUtils.lerp(tall ? 69 : 46, tall ? 74 : 60, last); camera.updateProjectionMatrix();

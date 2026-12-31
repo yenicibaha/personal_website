@@ -64,7 +64,7 @@ function gather(p: number[], n: number[], lights: Light[]) {
 export function buildCity(signs: Sign[]) {
   let seed = 77; const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647), pick = <T,>(a: T[]) => a[Math.floor(random() * a.length)], range = (a: number, b: number) => a + random() * (b - a);
   const lights: Light[] = [], chunks: { wall: Mesher; plain: Mesher }[] = [];
-  const small: { sign: number; corners: P3[] }[] = [], neons: { sign: number; corners: P3[] }[] = [], steam: P3[] = [];
+  const neons: { sign: number; corners: P3[] }[] = [], steam: P3[] = [];
   let wall = new Mesher(), plain = new Mesher(), place = first;
   const open = () => { wall = new Mesher(); plain = new Mesher(); chunks.push({ wall, plain }); };
 
@@ -138,7 +138,6 @@ export function buildCity(signs: Sign[]) {
     for (let i = 0; i < 5; i++) { const u = -W + (w * (i + 0.5)) / 5; box(f, u - 0.04, u + 0.04, -H - 1.1, -H - 1.05, 0.9, 2, STEEL); box(f, u - 0.2, u + 0.2, -H - 1.1, -H - 0.95, 1.9, 2.2, [1, 0.9, 0.75], 2.2); }
   };
   const shine = (f: Face, w: number, h: number, c: number[], gain: number) => { const a = f(0, 0, 0.3), b = f(0, 0, 1.3); lights.push({ p: a, n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], c: c.map((q) => (q + 0.05) * gain), a: w * h }); };
-  const panel = (sign: number, x: number, y: number, s: number, w: number, turn: number) => { const f = turned(x, y, s, turn), h = w / 2.048, W = w / 2, H = h / 2; frame(f, w, h, w > 8); small.push({ sign, corners: [f(-W, -H, 0), f(W, -H, 0), f(W, H, 0), f(-W, H, 0)] }); shine(f, w, h, signs[sign].light, 1.3); };
   const neon = (sign: number, x: number, y: number, s: number, h: number) => {
     const w = h / 8, c = new Color(signs[sign].tone); B(x - w / 2 - 0.05, x + w / 2 + 0.05, y - h / 2 - 0.05, y + h / 2 + 0.05, s + 0.02, s + 0.3, DARK);
     neons.push({ sign, corners: [place(x - w / 2, y - h / 2, s), place(x + w / 2, y - h / 2, s), place(x + w / 2, y + h / 2, s), place(x - w / 2, y + h / 2, s)] });
@@ -170,22 +169,20 @@ export function buildCity(signs: Sign[]) {
     }
     if (random() < 0.6) steam.push(place(range(-4, 4), 0, s + range(-6, 34)));
   };
-  /** The block's own screen, a smaller one across the road and two names in neon. */
+  /** The block's own screen and two names in neon. */
   const project = (i: number, s: number) => {
     const { side, x, y, s: at, w, h, turn } = spot(i), f = turned(x, y, at, turn); frame(f, w, h, true); shine(f, w, h, signs[i].light, 1.7);
     for (const [q, d] of [[3, 3.2], [9, 6.6]]) for (const v of [11.4, 18.6]) B(side * (KERB + q) - 0.14, side * (KERB + q) + 0.14, v, v + 0.28, s - d, s + 0.6, STEEL);
-    panel((i + 5) % signs.length, -side * (KERB - 0.6), range(13, 17), s + 9, 9.5, -side * 1.05); neon(i, side * (KERB - 0.85), 14.5, s + 19, 9.5); neon((i + 7) % signs.length, -side * (KERB - 0.85), 12.5, s + 1, 8);
+    neon(i, side * (KERB - 0.85), 14.5, s + 19, 9.5); neon((i + 7) % signs.length, -side * (KERB - 0.85), 12.5, s + 1, 8);
   };
   const sideOf = (i: number) => (i % 2 ? -1 : 1);
 
   place = first;
   for (let k = -2; k < PER; k++) { const own = k >= 0 ? sideOf(k) : 0, next = k + 1 >= 0 && k + 1 < PER ? sideOf(k + 1) : 0; block(k * BLOCK, own, next, k + 2); furniture(k * BLOCK, next); if (k >= 0) project(k, k * BLOCK); }
-  for (const [i, side, s, y, w] of [[1, -1, -60, 15, 12], [2, 1, -66, 14, 12], [4, -1, -72, 25, 11], [3, 1, -60, 26, 11]]) panel(i, side * (KERB - 0.8), y, s, w, side * -0.95 * -1);
-  // The second avenue. Its far side also closes the view down the first one, with the name of the house on it.
+  // The second avenue. Its far side also closes the view down the first one, with the companies on a screen.
   place = second;
   open(); for (let s = -94; s < 0; s += 18.2) { house(-1, s, KERB, pick([10, 14, 18, 22]), pick([0, 1, 3, 4, 5])); house(-1, s, KERB + 24, pick([30, 36]), pick([0, 5]), "far"); }
-  { const f: Face = (u, y, w) => place(-KERB + 1.2 + w, 19 + y, u); frame(f, 22, 22 / 2.048, true); shine(f, 22, 10.7, [0.55, 0.16, 0.5], 1.7); }
-  panel(7, -KERB + 1, 12, -19, 10, -Math.PI / 2); panel(9, -KERB + 1, 26, -20, 11, -Math.PI / 2); panel(10, -KERB + 1, 15, 19, 9.5, -Math.PI / 2);
+  { const f: Face = (u, y, w) => place(-KERB + 1.2 + w, 15 + y, u); frame(f, 22, 22 / 2.048, true); shine(f, 22, 10.7, [0.8, 0.76, 0.7], 1.1); }
   for (let k = -1; k < PER + 3; k++) { const s = SECOND + BLOCK * (k + 1), i = k + PER, real = k >= 0 && k < PER, own = real ? sideOf(i) : 0, next = k + 1 < PER ? sideOf(i + 1) : 0; block(k < 0 ? SECOND : s, own, next, k + 4); furniture(k < 0 ? SECOND : s, next); if (real) project(i, s); }
 
   // ---- the Empire State Building, a little over half its height, at the end of the second avenue
@@ -227,5 +224,5 @@ export function buildCity(signs: Sign[]) {
     sheet(-70, 70, -130, JOIN - KERB, false); sheet(-70, KERB, -100, EMPIRE + 60, true); sheet(KERB, 70, 70, EMPIRE + 60, true);
     const g = m.finish(lights); g.setAttribute("street", new BufferAttribute(new Float32Array(at), 3)); return g;
   };
-  return { chunks, lights, small, neons, steam, ground };
+  return { chunks, lights, neons, steam, ground };
 }

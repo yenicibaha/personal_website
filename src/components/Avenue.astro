@@ -8,6 +8,7 @@ import { signs } from "../data/signs";
 import day from "../assets/city/day.webp?url";
 import night from "../assets/city/night.webp?url";
 import model from "../assets/city/beetle.glb?url";
+import partners from "../assets/city/partners.webp";
 import skin from "../assets/city/beetle.webp?url";
 
 const { lang } = Astro.props as { lang: Lang };
@@ -16,8 +17,7 @@ const t = ui[lang];
 const sharp = (src: ImageMetadata) => Promise.all([[2560, 90], [1536, 86], [512, 80]].map(async ([w, quality]) => (await getImage({ src, width: Math.min(w, src.width), format: "webp", quality })).src));
 const data = {
   signs: signs.map(({ key, project, tone, light }) => ({ key, name: project.name, tone, light })),
-  files: { day, night, model, skin, covers: await Promise.all(signs.map((s) => sharp(s.cover))), insides: await Promise.all(signs.map((s) => sharp(s.inside))) },
-  words: { name: "Baha Yenici", role: lang === "tr" ? "Bilgisayar Mühendisliği" : "Computer Engineering" },
+  files: { day, night, model, skin, partners: await sharp(partners), covers: await Promise.all(signs.map((s) => sharp(s.cover))), insides: await Promise.all(signs.map((s) => sharp(s.inside))) },
 };
 ---
 
@@ -51,10 +51,11 @@ const data = {
 </section>
 
 <script>
+  import { createEngine } from "../scripts/engine";
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, data = JSON.parse(canvas.dataset.scene!), end = cards.length;
-  const tower = document.querySelector<HTMLButtonElement>(".tower")!; let typed = "";
+  const tower = document.querySelector<HTMLButtonElement>(".tower")!; let typed = "", engine: ReturnType<typeof createEngine> | undefined;
   tower.addEventListener("click", () => city?.celebrate());
   addEventListener("keydown", (e) => { typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === "baha") city?.celebrate(); });
   let marks: number[] = [], here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
@@ -75,11 +76,11 @@ const data = {
     try {
       const { createAvenue } = await import("../scripts/avenue");
       root.classList.add("city"); // makes room for the drive, so measure afterwards
-      city = await createAvenue({ canvas, still, onDraw: show, ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready");
+      city = await createAvenue({ canvas, still, onDraw: show, onDrive: (v, dt) => engine?.drive(v, dt), ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready"); engine = createEngine(document.querySelector<HTMLButtonElement>(".sound")!);
       let width = innerWidth;
-      addEventListener("scroll", () => city!.to(moment(scrollY)), { passive: true });
+      let from = scrollY; addEventListener("scroll", () => { city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });
       addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; city!.resize(); measure(); } });
-      new ResizeObserver(measure).observe(document.body); if (location.search.includes("test")) Object.assign(window, { city, moment });
+      new ResizeObserver(measure).observe(document.body); if (location.search.includes("test")) Object.assign(window, { city, moment, engine });
     } catch (e) { root.classList.remove("city"); if (location.search.includes("test")) throw e; } // Without WebGL the projects stay a list.
   };
   document.querySelectorAll<HTMLElement>(".avenue").length && start();

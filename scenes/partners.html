@@ -1,0 +1,21 @@
+<!doctype html><meta charset="utf-8"><title>Word cloud for the corner screen</title>
+<!-- Edit WORDS, open this page at 1280x625 with a pixel ratio of 2 and save the picture as src/assets/city/partners.webp -->
+<style>body { margin: 0 } canvas { display: block; width: 1280px; height: 625px }</style><canvas width="2560" height="1250"></canvas>
+<script>
+const WORDS = [["Baha Yenici", 330], ["Nosyon AI", 205], ["Emubil", 215], ["İsba Studio", 185], ["Boyoz Studio", 180], ["CyprusGO", 165], ["Zeytin", 165], ["NeoOne Technology", 118], ["Twinleon Software", 112], ["Innolife Mechatronics", 104], ["Nosyon Design Innovation", 96]];
+const SMALL = ["Emubil", "İsba Studio", "Boyoz Studio", "Nosyon AI", "NeoOne", "Twinleon", "Innolife", "CyprusGO", "Zeytin"], INK = ["#2b0d12", "#a3151f", "#c4541c", "#c8922a", "#7a1230", "#1d1216", "#b8232b"];
+const W = 2560, H = 1250, C = 4, gw = W / C, gh = H / C, k = document.querySelector("canvas").getContext("2d"), full = new Uint8Array(gw * gh); let seed = 11; const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+k.fillStyle = "#fffdf8"; k.fillRect(0, 0, W, H);
+const font = (s) => `${s}px Impact, "Haettenschweiler", "Anton", sans-serif`, t = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+function put(word, size, up, ink) {
+  t.font = font(size); const m = t.measureText(word), w = Math.ceil(m.width), a = Math.ceil(m.actualBoundingBoxAscent), h = a + Math.ceil(m.actualBoundingBoxDescent), bw = Math.ceil((up ? h : w) / C) + 4, bh = Math.ceil((up ? w : h) / C) + 4;
+  t.canvas.width = bw * C; t.canvas.height = bh * C; const draw = (c, x, y) => { c.save(); c.font = font(size); c.fillStyle = ink; c.translate(x + 2 * C, y + 2 * C); if (up) { c.translate(0, w); c.rotate(-Math.PI / 2); } c.fillText(word, 0, a); c.restore(); }; draw(t, 0, 0);
+  const d = t.getImageData(0, 0, bw * C, bh * C).data, cells = []; const has = new Uint8Array(bw * bh); for (let y = 0; y < bh * C; y++) for (let x = 0; x < bw * C; x++) if (d[(y * bw * C + x) * 4 + 3] > 40) has[(y / C | 0) * bw + (x / C | 0)] = 1;
+  const r = size > 60 ? 2 : 1; for (let y = 0; y < bh; y++) for (let x = 0; x < bw; x++) { let on = 0; for (let j = -r; j <= r && !on; j++) for (let i = -r; i <= r; i++) if (has[(y + j) * bw + x + i] && x + i >= 0 && x + i < bw) { on = 1; break; } if (on) cells.push([x, y]); }
+  for (let q = 0, s = random() * 6.28; q < 9000; q++) { const e = q * 0.036, x = Math.round(gw / 2 - bw / 2 + Math.cos(s + q * 0.17) * e * 1.05), y = Math.round(gh / 2 - bh / 2 + Math.sin(s + q * 0.17) * e * 0.5); if (x < 3 || y < 3 || x + bw > gw - 3 || y + bh > gh - 3) continue; if (cells.every(([i, j]) => !full[(y + j) * gw + x + i])) { for (const [i, j] of cells) full[(y + j) * gw + x + i] = 1; draw(k, x * C, y * C); return true; } }
+  return false;
+}
+WORDS.forEach(([w, s], i) => put(w, s, i > 3 && i % 3 === 1, i ? INK[i % INK.length] : "#2b0d12") || put(w, s * 0.8, false, INK[i % INK.length]));
+for (const [size, n] of [[72, 14], [54, 26], [40, 50], [29, 90]]) for (let i = 0; i < n; i++) put(SMALL[(i * 5 + size) % SMALL.length], size, random() < 0.36, INK[Math.floor(random() * INK.length)]);
+document.title = "ready";
+</script>
