@@ -12,7 +12,8 @@ import skin from "../assets/city/beetle.webp?url";
 
 const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
-const sharp = async (src: ImageMetadata) => (await getImage({ src, width: 1536, format: "webp", quality: 82 })).src;
+/** Full size for computers, a smaller one for phones, and a thumbnail for screens far away. Never enlarged. */
+const sharp = (src: ImageMetadata) => Promise.all([[2560, 90], [1536, 86], [512, 80]].map(async ([w, quality]) => (await getImage({ src, width: Math.min(w, src.width), format: "webp", quality })).src));
 const data = {
   signs: signs.map(({ key, project, tone, light }) => ({ key, name: project.name, tone, light })),
   files: { day, night, model, skin, covers: await Promise.all(signs.map((s) => sharp(s.cover))), insides: await Promise.all(signs.map((s) => sharp(s.inside))) },
@@ -22,6 +23,7 @@ const data = {
 
 <canvas class="avenue" aria-hidden="true" data-scene={JSON.stringify(data)}></canvas>
 <a class="hit" aria-hidden="true" tabindex="-1"></a>
+<button class="tower" type="button" aria-hidden="true" tabindex="-1"></button>
 
 <section id="projects" class="drive">
   <h2>{t.projects}</h2>
@@ -52,6 +54,9 @@ const data = {
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, data = JSON.parse(canvas.dataset.scene!), end = cards.length;
+  const tower = document.querySelector<HTMLButtonElement>(".tower")!; let typed = "";
+  tower.addEventListener("click", () => city?.celebrate());
+  addEventListener("keydown", (e) => { typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === "baha") city?.celebrate(); });
   let marks: number[] = [], here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
   /** -1 is the opening, then one whole number per screen, then the end of the road. */
   const moment = (y: number) => { let i = 0; while (i < marks.length - 2 && y > marks[i + 1]) i++; return Math.min(end, Math.max(-1, i - 1 + (y - marks[i]) / Math.max(1, marks[i + 1] - marks[i]))); };
@@ -59,6 +64,7 @@ const data = {
     const near = Math.round(u), k = Math.abs(u - near) < 0.2 && near >= 0 && near < end ? near : -1;
     if (k !== here) { here = k; cards.forEach((c, i) => c.classList.toggle("here", i === k)); }
     const link = k >= 0 && cards[k].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
+    const last = u > end - 0.12; tower.classList.toggle("on", last); if (last && city) tower.style.clipPath = `polygon(${city.tower().map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`;
     if (link && city) { if (hit.href !== link.href) hit.href = link.href; hit.style.clipPath = `polygon(${city.corners(k).map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
   };
   const measure = () => {
@@ -82,8 +88,8 @@ const data = {
 <style>
   .avenue { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
   .avenue:global(.ready) { opacity: 1; }
-  .hit { position: fixed; inset: 0; z-index: 1; display: none; }
-  .hit.on { display: block; }
+  .hit, .tower { position: fixed; inset: 0; z-index: 1; display: none; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .hit.on, .tower.on { display: block; }
   ol { list-style: none; padding: 0; }
   article { padding: 20px var(--pad); border-bottom: 1px solid var(--line); }
   .poster { display: block; width: 100%; max-width: 480px; height: auto; margin-bottom: 14px; }

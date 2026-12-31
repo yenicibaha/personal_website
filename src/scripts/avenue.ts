@@ -4,11 +4,12 @@ import {
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createLook, createPace } from "./look";
+import { createParty } from "./party";
 import { BLOCK, buildCity, EMPIRE, first, JOIN, KERB, second, SECOND, spot, type Sign } from "./street";
 
 // The drive: down one avenue, right at the crossing, down the next one to the Empire State Building. Everything is drawn
 // live, so the car moves exactly as far as the page does.
-export interface Files { day: string; night: string; model: string; skin: string; covers: string[]; insides: string[] }
+export interface Files { day: string; night: string; model: string; skin: string; covers: string[][]; insides: string[][] }
 interface Options { canvas: HTMLCanvasElement; signs: Sign[]; files: Files; words: { name: string; role: string }; still: boolean; onDraw: (u: number) => void }
 
 const BEND = 13, CURVE = (Math.PI * BEND) / 2, TURN = JOIN - BEND; // the right turn: its radius, its length, where it starts
@@ -56,7 +57,7 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
   // ---- screens. Small ones share one picture; each big one gets its own two.
   const board = document.createElement("canvas"); board.width = 2048; board.height = 750; const ink = board.getContext("2d")!; ink.fillStyle = "#10101c"; ink.fillRect(0, 0, 2048, 750);
   const shared = new CanvasTexture(board); shared.colorSpace = SRGBColorSpace; shared.anisotropy = 8; const cell = (i: number) => [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 3, 1 / 4, 1 / 3];
-  const SCREEN = `vec3 led(vec3 c, vec2 at, float d){ vec2 f = fwidth(at); float dots = smoothstep(.22, .5, length(fract(at) - .5)); return c*(1. - .3*dots*(1. - smoothstep(.12, .4, max(f.x, f.y)))); }`;
+  const SCREEN = `vec3 led(vec3 c, vec2 at, float d){ vec2 f = fwidth(at); float dots = smoothstep(.22, .5, length(fract(at) - .5)); return c*(1. - .1*dots*(1. - smoothstep(.12, .4, max(f.x, f.y)))); }`;
   city.add(new Mesh(quads(small, cell), new ShaderMaterial({ uniforms: { map: { value: shared } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} void main(){ gl_FragColor = vec4(haze(texture2D(map, u).rgb*1.02 + .004, d*.6), 1.); }` })));
   const big = signs.map((_, i) => {
     const p = spot(i), [x, y, w, h] = cell(i), uniforms = { a: { value: shared as Texture }, b: { value: shared as Texture }, ra: { value: [x, y, w, h] }, rb: { value: [x, y, w, h] }, turn: { value: 0 } };
@@ -120,20 +121,31 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
     beetle.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) m.material = (m.material as Material).name.startsWith("lambert1") ? paint : glass; }); }
   const part = (w: number, h: number, q: number, x: number, y: number, z: number, m: Material) => { const o = new Mesh(new BoxGeometry(w, h, q), m); o.position.set(x, y, z); car.add(o); return o; }, tail = new MeshBasicMaterial({ color: new Color(1, 0.035, 0.015).multiplyScalar(5) }), front = new MeshBasicMaterial({ color: new Color(1, 0.85, 0.62).multiplyScalar(5) });
   for (const s of [-1, 1]) { part(0.09, 0.09, 0.05, s * 0.37, 0.425, 1.145, tail); part(0.12, 0.12, 0.05, s * 0.36, 0.44, -1.13, front); }
-  const plate = paper(512, 128, (k) => { k.fillStyle = "#f4f4ef"; k.fillRect(0, 0, 512, 128); k.fillStyle = "#1d3fb8"; k.fillRect(0, 0, 48, 128); k.fillStyle = "#fff"; k.font = "700 26px sans-serif"; k.textAlign = "center"; k.fillText("TR", 24, 114); k.fillStyle = "#0a0a0a"; k.font = "700 92px Arial, sans-serif"; k.fillText("35 YNC 45", 280, 97, 446); });
-  { const o = new Mesh(new PlaneGeometry(0.48, 0.12), new MeshBasicMaterial({ map: plate, color: new Color(0.62, 0.6, 0.58) })); o.position.set(0, 0.447, 1.2); car.add(o); }
+  // A Turkish plate of 52 by 11 centimetres: thin black edge, blue strip with TR, narrow letters.
+  const plate = paper(1040, 220, (k) => { const text = "35 YNC 45"; k.fillStyle = "#0d0d0d"; k.fillRect(0, 0, 1040, 220); k.fillStyle = "#f7f7f3"; k.beginPath(); k.roundRect(7, 7, 1026, 206, 16); k.fill(); k.save(); k.clip(); k.fillStyle = "#123f9c"; k.fillRect(0, 0, 92, 220); k.restore();
+    k.fillStyle = "#fff"; k.textAlign = "center"; k.font = "700 50px Arial, sans-serif"; k.fillText("TR", 50, 192, 74); k.fillStyle = "#0b0b0b"; k.textAlign = "left"; k.font = '700 196px "DIN Condensed", "Arial Narrow", "Roboto Condensed", Arial, sans-serif';
+    const m = k.measureText(text), sx = Math.min(1.25, 878 / m.width); k.translate(92 + (934 - m.width * sx) / 2, 185); k.scale(sx, 150 / m.actualBoundingBoxAscent); k.fillText(text, 0, 0); });
+  for (const [w, h, z, m] of [[0.325, 0.115, 1.196, new MeshBasicMaterial({ color: "#050506" })], [0.31, 0.0656, 1.2, new MeshBasicMaterial({ map: plate, color: new Color(0.62, 0.6, 0.58) })]] as const) { const o = new Mesh(new PlaneGeometry(w, h).rotateX(-0.12), m); o.position.set(0, 0.478, z); car.add(o); } // on its holder
   scene.add(new HemisphereLight("#8f86d8", "#8a5a48", 1.1)); const key = new DirectionalLight("#fff", 1.6); scene.add(key, key.target);
 
-  // ---- pictures for the big screens arrive one after another, in the order they are met
-  const width1 = phone ? 1024 : 1536;
+  // ---- pictures for the big screens, at full size for the ones around the car. The rest wait in the shared picture.
+  const atlas = async () => { for (const [i, s] of files.covers.entries()) { const t = await fetchPicture(s[2]).catch(() => null); if (t) { ink.save(); ink.translate((i % 4) * 512, (Math.floor(i / 4) + 1) * 250); ink.scale(1, -1); ink.drawImage(t.image as ImageBitmap, 0, 0, 512, 250); ink.restore(); shared.needsUpdate = true; (t.image as ImageBitmap).close(); } } };
+  const held = new Map<string, Texture | null>(); let loading = false;
   const pictures = async () => {
-    for (const [i, s] of files.covers.entries()) { const t = await fetchPicture(s, 512).catch(() => null); if (t) { ink.save(); ink.translate((i % 4) * 512, (Math.floor(i / 4) + 1) * 250); ink.scale(1, -1); ink.drawImage(t.image as ImageBitmap, 0, 0, 512, 250); ink.restore(); shared.needsUpdate = true; (t.image as ImageBitmap).close(); } }
-    for (let i = 0; i < big.length; i++) for (const [k, url] of [["a", files.covers[i]], ["b", files.insides[i]]] as const) { const t = await fetchPicture(url, width1).catch(() => null); if (!t) continue; await new Promise(requestAnimationFrame); renderer.initTexture(t); const u = big[i].uniforms; u[k].value = t; u[k === "a" ? "ra" : "rb"].value = [0, 0, 1, 1]; }
+    if (loading) return; loading = true;
+    for (;;) {
+      const at = MathUtils.clamp(Math.round(now), 0, big.length - 1), next = [0, 1, -1, 2, 3, -2].map((q) => at + q).filter((i) => i >= 0 && i < big.length).flatMap((i) => ["a" + i, "b" + i]).find((k) => !held.has(k)); if (!next) break;
+      for (const [k, t] of held) { const i = +k.slice(1); if (Math.abs(i - at) < 5) continue; const u = big[i].uniforms; u[k[0] as "a"].value = shared; u[k[0] === "a" ? "ra" : "rb"].value = cell(i); held.delete(k); if (t) { t.dispose(); (t.image as ImageBitmap).close(); } }
+      const i = +next.slice(1), a = next[0] === "a", t = await fetchPicture((a ? files.covers : files.insides)[i][phone ? 1 : 0]).catch(() => null); held.set(next, t); if (!t) continue;
+      await new Promise(requestAnimationFrame); renderer.initTexture(t); const u = big[i].uniforms; u[a ? "a" : "b"].value = t; u[a ? "ra" : "rb"].value = [0, 0, 1, 1];
+    }
+    loading = false;
   };
+  const party = createParty(still); party.group.position.set(...second(0, 0, EMPIRE)); party.group.rotation.y = -Math.PI / 2; scene.add(party.group);
 
   // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
   const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), up = new Vector3(0, 1, 0);
-  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false;
+  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9;
   const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
   const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
   const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
@@ -165,18 +177,21 @@ export async function createAvenue({ canvas, signs, files, words, still, onDraw 
   /** Pulls the car towards where the page is, gathering speed and slowing down like something with weight. */
   function follow(dt: number) { if (still) { now = target; return; } const k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
   function frame(ms: number) {
-    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target; odd = !odd; if (idle && odd && !still) return; // standing still, half the frames are enough
-    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt);
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on; odd = !odd; if (idle && odd && !still) return; // standing still, half the frames are enough
+    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
     const at = draw(dt); if (at !== seen) { if (seen >= 0) big[seen].uniforms.turn.value = 0; seen = at; since = 0; }
     if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
   }
   const run = () => { if (alive || document.hidden || !ready) return; alive = true; clock = performance.now(); requestAnimationFrame(frame); }; document.addEventListener("visibilitychange", () => { alive = false; run(); });
   function resize() { width = canvas.clientWidth; height = canvas.clientHeight; tall = width / height < 1.05; camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
-  resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true; void pictures();
+  resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true; void atlas().then(pictures);
   return {
     /** `now` skips the ride. */
     to(u: number, jump = false) { target = u; if (jump) { now = u; speed = 0; lastS = where(u); } timer = 0; run(); },
     corners(i: number) { const { face, w, h } = big[i]; face.updateMatrixWorld(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { v.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(face.matrixWorld).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }); },
-    resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, now, target, seen }),
+    /** Where the Empire State Building stands on the page, and its surprise. */
+    tower: () => [[-14, 4], [-14, 139], [-4, 165], [-2, 212], [2, 212], [4, 165], [14, 139], [14, 4]].map(([x, y]) => { v.set(...second(x, y, EMPIRE - 5)).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }),
+    celebrate() { party.start(); timer = 0; run(); },
+    resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, party: party.on, held: [...held.keys()].join(" "), now, target, seen }),
   };
 }
