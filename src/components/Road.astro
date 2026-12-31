@@ -1,16 +1,19 @@
 ---
 // A long road behind the page. Scrolling drives the car; it changes sides between the sections and
-// ends at Baha Apartmanı. A car that waits there for three seconds goes in.
+// ends at App Artman. A car that waits there for three seconds goes in.
+import { getImage } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import type { Lang } from "../data/content";
 import { flats } from "../data/apps";
+import model from "../assets/models/beetle.glb?url";
+import skin from "../assets/models/beetle.webp";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
-const files = import.meta.glob<{ default: ImageMetadata }>("../assets/appartman/{redDark,redLit,redRoof,redDoorLit,screen}.webp", { eager: true });
-const textures: Record<string, string> = { poster: flats[0].poster };
+const files = import.meta.glob<{ default: ImageMetadata }>("../assets/appartman/{coal,coalTile}.webp", { eager: true });
+const textures: Record<string, string> = { icon: (await getImage({ src: flats[0].icon, width: 256, format: "webp" })).src };
 for (const [path, file] of Object.entries(files)) textures[path.split("/").pop()!.replace(".webp", "")] = file.default.src;
-const house = { sign: tr ? "BAHA APARTMANI" : "BAHA APARTMENTS", textures };
+const house = { name: tr ? ["APP", "ARTMAN"] : ["APP", "ARTMENT"], textures, car: { model, skin: skin.src }, glow: flats[0].glow };
 ---
 
 <canvas class="road" aria-hidden="true" data-house={JSON.stringify(house)}></canvas>

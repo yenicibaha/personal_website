@@ -1,5 +1,5 @@
 ---
-import { Image } from "astro:assets";
+import { getImage, Image } from "astro:assets";
 import type { ImageMetadata } from "astro";
 import "@fontsource/chakra-petch/latin-500.css";
 import "@fontsource/chakra-petch/latin-ext-500.css";
@@ -9,19 +9,25 @@ import CopyEmail from "./CopyEmail.astro";
 import Layout from "../layouts/Layout.astro";
 import { links, type Lang } from "../data/content";
 import { flats, street } from "../data/apps";
+import stork from "../assets/models/stork.glb?url";
+import music from "../assets/appartman/muzik.m4a?url";
 
 const { lang } = Astro.props as { lang: Lang };
 const tr = lang === "tr";
-const live = flats.filter((f) => f.live).toReversed();
-const title = tr ? "Baha Apartmanı – Baha Yenici'nin uygulamaları" : "Baha Apartments – Apps by Baha Yenici";
+const all = flats.toReversed();
+const title = tr ? "App Artman – Baha Yenici'nin uygulamaları" : "App Artment – Apps by Baha Yenici";
 const description = tr
-  ? `Baha Yenici'nin yayındaki ${live.length} uygulaması ve oyunu, ışığı yanan pencerelerde: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
-  : `${live.length} live apps and games by Baha Yenici, each behind a lit window: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
+  ? `Baha Yenici'nin ${all.length} uygulaması ve oyunu, her biri ayrı bir dairede: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
+  : `${all.length} apps and games by Baha Yenici, each in a flat of its own: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
 
 const files = import.meta.glob<{ default: ImageMetadata }>("../assets/appartman/*.webp", { eager: true });
 const textures: Record<string, string> = {};
 for (const [path, file] of Object.entries(files)) textures[path.split("/").pop()!.replace(".webp", "")] = file.default.src;
-const city = { street, textures, flats: flats.map(({ building, floor, poster, video }) => ({ building, floor, poster, video })) };
+const icons = await Promise.all(flats.map(async (f) => (await getImage({ src: f.icon, width: 256, format: "webp" })).src));
+const skins: Record<string, string> = {};
+for (const [path, file] of Object.entries(import.meta.glob<{ default: ImageMetadata }>("../assets/models/stork*.webp", { eager: true }))) skins[path.at(-6)!] = file.default.src;
+const name = tr ? ["App", "Artman"] : ["App", "Artment"];
+const city = { street, textures, bird: { model: stork, skins }, name: name.map((n) => n.toUpperCase()), flats: flats.map(({ building, floor, glow }, i) => ({ building, floor, glow, icon: icons[i] })) };
 const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartman, ${f.floor + 1}. kat` : `Building ${f.building + 1}, floor ${f.floor + 1}`);
 ---
 
@@ -29,12 +35,16 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   <canvas class="city" aria-hidden="true"></canvas>
   <nav class="bar">
     <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
-    {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
+    <span>
+      <button type="button" class="music" data-src={music} aria-pressed="false">{tr ? "Müzik" : "Music"}</button>
+      {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
+    </span>
   </nav>
   <button type="button" class="play small" data-go={tr ? "Uçur" : "Fly"} data-stop={tr ? "Durdur" : "Stop"}></button>
   <main class="street">
     <section class="start" id="kapi">
-      <h1>{tr ? "Baha Apartmanı" : "Baha Apartments"}</h1>
+      <h1><b>{name[0]}</b> {name[1]}</h1>
+      <p class="lead">{tr ? "Baha Yenici'nin uygulamaları" : "Apps by Baha Yenici"}</p>
       <button type="button" class="play big">{tr ? "Leyleği uçur" : "Fly the stork"}</button>
       <p class="or">{tr ? "ya da kaydır" : "or scroll"}</p>
     </section>
@@ -55,13 +65,14 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
       ))}
     </ol>
     <section class="end" id="mahalle">
-      <h2>{tr ? `${live.length} uygulamam yayında` : `${live.length} of my apps are live`}</h2>
-      <ul class="live">{live.map((f) => <li><a href={f.url}>{f.name}</a></li>)}</ul>
+      <h2>{tr ? `${all.length} uygulama, tek adres` : `${all.length} apps, one address`}</h2>
+      <ul class="live">{all.map((f) => <li><a href={f.url}>{f.name}</a></li>)}</ul>
       <p class="contact-links">
         <CopyEmail lang={lang} label={tr ? "E-postamı kopyala" : "Copy my email"} />
         <a href={links.linkedin}>LinkedIn</a>
         <a href={links.github}>GitHub</a>
       </p>
+      <p class="credit">{tr ? "3D modeller" : "3D models"}: <a href="https://sketchfab.com/3d-models/none-224ec84e92424611a1ba9178b663be0b">{tr ? "leylek" : "stork"}, chernyi.r</a> (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>{tr ? ", uyarlandı" : ", adapted"})</p>
     </section>
   </main>
   <nav class="dock" aria-label={tr ? "Daireler" : "Flats"}>
@@ -73,6 +84,9 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
 
 <script>
   import { createCity } from "../scripts/city";
+  import { createMusic } from "../scripts/music";
+
+  const music = createMusic(document.querySelector<HTMLButtonElement>(".music")!);
 
   const canvas = document.querySelector<HTMLCanvasElement>(".city")!, toast = document.querySelector<HTMLElement>(".toast")!;
   const items = [...document.querySelectorAll<HTMLElement>(".street ol > li")], tabs = [...document.querySelectorAll<HTMLElement>(".dock a")];
@@ -126,7 +140,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
       };
       trip = requestAnimationFrame(next);
     };
-    document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => (trip ? stop() : play())));
+    document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => { if (trip) stop(); else { play(); music.begin(); } }));
     for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, (e) => { if (trip && !(e.target as Element).closest?.(".play")) stop(); }, { passive: true });
     document.querySelector(".dock")!.addEventListener("click", stop);
     // Coming in by car from the portfolio: the flight starts by itself.
@@ -148,12 +162,19 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   .city.ready { opacity: 1; }
   :global(.fly) .city { display: block; }
   .bar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; }
-  .bar a { padding: 14px 18px; text-decoration: none; text-shadow: 0 1px 6px #000; }
-  .bar a:hover, .go:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+  .bar a, .music { padding: 14px 18px; text-decoration: none; text-shadow: 0 1px 6px #000; }
+  .bar span { display: flex; }
+  .music { border: 0; background: none; color: inherit; font: inherit; cursor: pointer; }
+  .music::before { content: "♪"; margin-right: 7px; opacity: 0.55; }
+  .music::after { content: ""; display: inline-block; width: 7px; height: 7px; margin-left: 8px; border: 1px solid currentColor; border-radius: 50%; vertical-align: 1px; }
+  .music[aria-pressed="true"]::before { opacity: 1; }
+  .music[aria-pressed="true"]::after { background: #7fd0ff; border-color: #7fd0ff; }
+  .music:hover, .bar a:hover, .go:hover { text-decoration: underline; text-decoration-thickness: 2px; }
   main { max-width: none; border: 0; background: none; }
   section { margin: 0; border: 0; background: none; }
   ol { list-style: none; margin: 0; padding: 0; }
-  h1 { margin: 0 0 8px; font-size: clamp(42px, 11vw, 92px); font-weight: 700; line-height: 1; letter-spacing: -0.02em; }
+  h1 { margin: 0 0 8px; font-size: clamp(42px, 11vw, 92px); font-weight: 700; line-height: 1; letter-spacing: -0.01em; word-spacing: 0.12em; }
+  h1 b { color: #7fd0ff; }
   h2 { padding: 0; border: 0; font-weight: 700; }
   .start, .end { display: flex; flex-direction: column; align-items: center; padding: 104px 16px 0; text-align: center; font-size: 19px; text-shadow: 0 2px 14px #000, 0 0 40px #05071a; }
   .end { padding-top: 56px; }
@@ -172,6 +193,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
   :global(.playing) .play.small, :global(.away) .play.small { opacity: 1; visibility: visible; }
   :global(html:not(.fly)) .play, :global(html:not(.fly)) .or { display: none; }
   .or { margin-top: 8px; font-size: 16px; }
+  .credit { margin-top: 10px; font-size: 13px; color: #a9afc8; }
   .contact-links { display: flex; gap: 22px; margin-top: 8px; }
   .card { display: flex; gap: 14px; max-width: 460px; margin: 0 auto; padding: 16px 18px; background: rgb(8 10 26 / 0.86); border: 1px solid rgb(255 205 140 / 0.28); border-radius: 14px; font-size: 16px; line-height: 1.4; }
   .card img { flex: none; width: 56px; height: 56px; border-radius: 12px; }
@@ -203,4 +225,6 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.building + 1}. apartma
     .dock img { width: 32px; height: 32px; }
   }
   @media (prefers-reduced-motion: reduce) { :global(.fly) .card, .toast, .dock a { transition: none; } }
+  /* Narrow screens: the flight button moves below the bar, clear of the music button. */
+  @media (max-width: 480px) { .play.small { top: calc(58px + env(safe-area-inset-top)); } }
 </style>

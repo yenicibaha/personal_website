@@ -99,3 +99,4 @@ h3 { font-size: 18px; line-height: 1.4; }
 }
 @media (max-width: 370px) { .top a { padding: 0 6px; font-size: 14px; } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+.credit { padding: 8px 24px; font-size: 13px; color: #a9afc8; }
