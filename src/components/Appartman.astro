@@ -153,7 +153,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
     // Coming in by car from the portfolio: the flight starts by itself.
     if (location.hash === "#ucus") {
       history.replaceState(null, "", location.pathname);
-      if (!still) { const wait = setInterval(() => { if (canvas.classList.contains("ready")) { clearInterval(wait); setTimeout(() => { if (scrollY < 40 && !trip) play(); }, 1100); } }, 100); }
+      if (!still) { const wait = setInterval(() => { if (canvas.classList.contains("ready")) { clearInterval(wait); setTimeout(() => { if (scrollY < 40 && !trip) { play(); music?.begin(); } }, 1100); } }, 100); }
     }
     document.addEventListener("visibilitychange", () => town.pause(document.hidden));
   }
