@@ -5,6 +5,7 @@ import party from "../assets/party.png";
 import birakgez from "../assets/birakgez.png";
 import knowmyboo from "../assets/knowmyboo.png";
 import ajans from "../assets/ajans.png";
+import aerhold from "../assets/aerhold.jpg";
 import skyridge from "../assets/skyridge.jpg";
 import almostabroad from "../assets/almost-abroad.jpg";
 import koltuk from "../assets/babaannenin-koltugu.jpg";
@@ -197,6 +198,16 @@ export const projects: Project[] = [
     image: ajans,
     alt: { en: "AJANS poster with the live office dashboard", tr: "Canlı ofis paneliyle AJANS afişi" },
     code: "https://github.com/yenicibaha/ajans",
+  },
+  {
+    name: "Aerhold",
+    text: {
+      en: "An online base defence game on floating islands, for up to 8 players: 45 characters, 180 signature abilities, towers and summoned soldiers. In development.",
+      tr: "Uçan adalarda geçen, en çok 8 kişilik internetten üs savunma oyunu: 45 karakter, 180 imza yeteneği, kuleler ve çağrılan askerler. Geliştirme aşamasında.",
+    },
+    tech: "Unity 6, C#",
+    image: aerhold,
+    alt: { en: "Aerhold poster: a ruined cathedral on a floating island", tr: "Aerhold afişi: uçan adada yıkık bir katedral" },
   },
   {
     name: "SkyRidge",
