@@ -1,14 +1,23 @@
 ---
-// The page drives a Beetle down an avenue of screens, one per project. Without script the projects are a plain list.
+// The page drives a Beetle through a city of screens, one per project, right at a crossing and on to the Empire State
+// Building. Without script the projects are a plain list.
 import { getImage, Image } from "astro:assets";
+import type { ImageMetadata } from "astro";
 import { ui, type Lang } from "../data/content";
-import { films } from "../data/films";
 import { signs } from "../data/signs";
+import day from "../assets/city/day.webp?url";
+import night from "../assets/city/night.webp?url";
+import model from "../assets/city/beetle.glb?url";
+import skin from "../assets/city/beetle.webp?url";
 
 const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
-const sharp = async (src: ImageMetadata) => (await getImage({ src, width: 1024, format: "webp", quality: 80 })).src;
-const data = { keys: signs.map((s) => s.key), pictures: await Promise.all(signs.map((s) => sharp(s.inside))), wide: films.streetWide, tall: films.streetTall };
+const sharp = async (src: ImageMetadata) => (await getImage({ src, width: 1536, format: "webp", quality: 82 })).src;
+const data = {
+  signs: signs.map(({ key, project, tone, light }) => ({ key, name: project.name, tone, light })),
+  files: { day, night, model, skin, covers: await Promise.all(signs.map((s) => sharp(s.cover))), insides: await Promise.all(signs.map((s) => sharp(s.inside))) },
+  words: { name: "Baha Yenici", role: lang === "tr" ? "Bilgisayar Mühendisliği" : "Computer Engineering" },
+};
 ---
 
 <canvas class="avenue" aria-hidden="true" data-scene={JSON.stringify(data)}></canvas>
@@ -40,36 +49,36 @@ const data = { keys: signs.map((s) => s.key), pictures: await Promise.all(signs.
 </section>
 
 <script>
-  import { createFilm } from "../scripts/film";
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const { keys, pictures, wide, tall } = JSON.parse(canvas.dataset.scene!), end = keys.length;
-  let top = 0, step = 1, bottom = 1, here = -2;
-  /** -1 is the opening, then one whole number per screen, then the tower at the end of the street. */
-  const moment = (y: number) => (y < top ? y / Math.max(1, top) - 1 : y < top + step * (end - 1) ? (y - top) / step : end - 1 + (y - top - step * (end - 1)) / Math.max(1, bottom - top - step * (end - 1)));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, data = JSON.parse(canvas.dataset.scene!), end = cards.length;
+  let marks: number[] = [], here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
+  /** -1 is the opening, then one whole number per screen, then the end of the road. */
+  const moment = (y: number) => { let i = 0; while (i < marks.length - 2 && y > marks[i + 1]) i++; return Math.min(end, Math.max(-1, i - 1 + (y - marks[i]) / Math.max(1, marks[i + 1] - marks[i]))); };
   const show = (u: number) => {
     const near = Math.round(u), k = Math.abs(u - near) < 0.2 && near >= 0 && near < end ? near : -1;
-    if (k === here) return; here = k;
-    cards.forEach((c, i) => c.classList.toggle("here", i === k));
-    const corners = k < 0 ? null : film.corners(k), link = corners && cards[k].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
-    if (link) { hit.href = link.href; hit.style.clipPath = `polygon(${corners!.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
+    if (k !== here) { here = k; cards.forEach((c, i) => c.classList.toggle("here", i === k)); }
+    const link = k >= 0 && cards[k].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
+    if (link && city) { if (hit.href !== link.href) hit.href = link.href; hit.style.clipPath = `polygon(${city.corners(k).map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
   };
-  const film = createFilm({ canvas, wide, tall, keys, pictures, first: -1, still, onDraw: show });
-  root.classList.add("city"); // makes room for the drive, so measure afterwards
-  const drive = () => film.to(Math.min(end, Math.max(-1, moment(scrollY))));
-  const measure = () => { const first = items[0].getBoundingClientRect(); step = first.height; top = first.bottom + scrollY - innerHeight - step * 0.4; bottom = Math.max(1, root.scrollHeight - innerHeight); drive(); };
-  let width = innerWidth;
-  addEventListener("scroll", drive, { passive: true });
-  addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; film.resize(); measure(); } });
-  new ResizeObserver(measure).observe(document.body); measure(); film.jump(Math.max(-1, moment(scrollY)));
-  if (location.search.includes("test")) Object.assign(window, { film, moment });
+  const measure = () => {
+    const bottom = Math.max(1, root.scrollHeight - innerHeight); // a screen is reached when its stretch of page fills most of the window
+    marks = [0, ...items.map((li) => { const r = li.getBoundingClientRect(); return r.bottom + scrollY - innerHeight - items[0].offsetHeight * 0.4; }), bottom]; city?.to(moment(scrollY));
+  };
+  const start = async () => {
+    try {
+      const { createAvenue } = await import("../scripts/avenue");
+      root.classList.add("city"); // makes room for the drive, so measure afterwards
+      city = await createAvenue({ canvas, still, onDraw: show, ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready");
+      let width = innerWidth;
+      addEventListener("scroll", () => city!.to(moment(scrollY)), { passive: true });
+      addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; city!.resize(); measure(); } });
+      new ResizeObserver(measure).observe(document.body); if (location.search.includes("test")) Object.assign(window, { city, moment });
+    } catch (e) { root.classList.remove("city"); if (location.search.includes("test")) throw e; } // Without WebGL the projects stay a list.
+  };
+  document.querySelectorAll<HTMLElement>(".avenue").length && start();
 </script>
 
-<style is:global>
-  .pane { position: fixed; z-index: -1; left: 0; top: 0; width: 1024px; height: 500px; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
-  .pane.on { opacity: 1; }
-</style>
 <style>
   .avenue { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
   .avenue:global(.ready) { opacity: 1; }
@@ -87,6 +96,7 @@ const data = { keys: signs.map((s) => s.key), pictures: await Promise.all(signs.
   :global(.city) .drive { max-width: none; margin: 0 calc(50% - 50vw); background: none; border: 0; scroll-margin-top: 43svh; }
   :global(.city) .drive h2 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   :global(.city) .drive li { display: flex; flex-direction: column; justify-content: flex-end; height: 95svh; padding: 0 clamp(16px, 4vw, 64px); }
+  :global(.city) .drive li:nth-child(7) { height: 190svh; } /* the way round the corner is longer */
   :global(.city) article { position: sticky; z-index: 2; bottom: clamp(16px, 4vh, 40px); width: min(410px, 100%); padding: 20px 22px; border: 0; border-top: 3px solid var(--tone); background: rgb(8 7 18 / 0.84); opacity: 0; pointer-events: none; transition: opacity 0.3s; }
   :global(.city) article.right { align-self: flex-end; }
   :global(.city) article.here, :global(.city) article:focus-within { opacity: 1; pointer-events: auto; }

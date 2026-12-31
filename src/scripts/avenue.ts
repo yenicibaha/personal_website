@@ -1,0 +1,182 @@
+import {
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material,
+} from "three";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { createLook, createPace } from "./look";
+import { BLOCK, buildCity, EMPIRE, first, JOIN, KERB, second, SECOND, spot, type Sign } from "./street";
+
+// The drive: down one avenue, right at the crossing, down the next one to the Empire State Building. Everything is drawn
+// live, so the car moves exactly as far as the page does.
+export interface Files { day: string; night: string; model: string; skin: string; covers: string[]; insides: string[] }
+interface Options { canvas: HTMLCanvasElement; signs: Sign[]; files: Files; words: { name: string; role: string }; still: boolean; onDraw: (u: number) => void }
+
+const BEND = 13, CURVE = (Math.PI * BEND) / 2, TURN = JOIN - BEND; // the right turn: its radius, its length, where it starts
+const HAZE = `vec3 haze(vec3 c, float d){ float k = smoothstep(30., 620., d)*.9; return mix(c, vec3(.088,.050,.135), k); }`;
+const VARY = "varying vec3 w; varying float d;", WORLD = "vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; vec4 e = viewMatrix * q; d = length(e.xyz); gl_Position = projectionMatrix * e;";
+const NOISE = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x), mix(hash(i + vec2(0.,1.)), hash(i + 1.), f.x), f.y); }`;
+
+/** Where the road is after `s` metres, `off` to the right of its middle. */
+function road(s: number, off = 0) {
+  if (s < TURN) return { x: off, z: -s, turn: 0 };
+  if (s > TURN + CURVE) return { x: BEND + s - TURN - CURVE, z: off - JOIN, turn: Math.PI / 2 };
+  const a = (s - TURN) / BEND, r = BEND - off; return { x: BEND - Math.cos(a) * r, z: -TURN - Math.sin(a) * r, turn: a };
+}
+const along = (i: number) => { const p = spot(i); return p.two ? TURN + CURVE + p.s - BEND : p.s; };
+const quads = (list: { sign: number; corners: number[][] }[], cell: (i: number) => number[]) => {
+  const pos: number[] = [], uv: number[] = [], index: number[] = [];
+  list.forEach(({ sign, corners }, k) => { const [x, y, w, h] = cell(sign); corners.forEach((c) => pos.push(...c)); uv.push(x, y, x + w, y, x + w, y + h, x, y + h); index.push(...[0, 1, 2, 0, 2, 3].map((q) => q + k * 4)); });
+  const g = new BufferGeometry(); g.setAttribute("position", new BufferAttribute(new Float32Array(pos), 3)); g.setAttribute("uv", new BufferAttribute(new Float32Array(uv), 2)); g.setIndex(index); return g;
+};
+
+export async function createAvenue({ canvas, signs, files, words, still, onDraw }: Options) {
+  const renderer = new WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" }); renderer.setPixelRatio(1); renderer.info.autoReset = false;
+  const phone = Math.min(screen.width, screen.height) < 700, look = createLook(renderer), scene = new Scene(), camera = new PerspectiveCamera(46, 1, 0.3, 1400), city = new Group(); scene.add(city);
+  const rest = () => new Promise<void>((done) => setTimeout(done)), time = { value: 0 };
+  // Pictures are decoded away from the page's own thread, so that none of them can hold up a frame.
+  const fetchPicture = async (url: string, width?: number) => {
+    const blob = await (await fetch(url)).blob(), o: ImageBitmapOptions = { imageOrientation: "flipY", premultiplyAlpha: "none", colorSpaceConversion: "none", ...(width && { resizeWidth: width, resizeQuality: "high" }) };
+    const t = new Texture(await createImageBitmap(blob, o)); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8; t.minFilter = LinearMipmapLinearFilter; t.needsUpdate = true; return t;
+  };
+  const wide = Math.min(renderer.capabilities.maxTextureSize, phone ? 2700 : 5400);
+  const [day, night, skin, beetle] = await Promise.all([fetchPicture(files.day, wide), fetchPicture(files.night, wide), fetchPicture(files.skin), new GLTFLoader().loadAsync(files.model)]);
+  await rest(); const { chunks, small, neons, steam, ground, lights } = buildCity(signs);
+
+  // ---- houses
+  const wall = new ShaderMaterial({ uniforms: { day: { value: day }, night: { value: night } }, vertexColors: true,
+    vertexShader: `varying vec2 u; varying vec3 c; ${VARY} void main(){ u = uv; c = color; ${WORLD} }`,
+    fragmentShader: `uniform sampler2D day, night; varying vec2 u; varying vec3 c; ${VARY} ${HAZE} void main(){ vec3 lit = texture2D(night, u).rgb; gl_FragColor = vec4(haze(texture2D(day, u).rgb*c + lit*.72 + lit*lit*.55, d), 1.); }` });
+  const plain = new ShaderMaterial({ vertexColors: true, vertexShader: `varying vec3 c; ${VARY} void main(){ c = color; ${WORLD} }`,
+    fragmentShader: `varying vec3 c; ${VARY} ${HAZE} ${NOISE} void main(){ vec3 k = c*(.84 + .32*noise(w.xz*1.7 + w.y*2.3));
+      if (w.y > .155 && w.y < .165) { vec2 g = w.xz/1.5, f = fwidth(g), q = abs(fract(g) - .5)/max(f, vec2(1e-4)); float joint = min(1., min(abs(.5/f.x - q.x), abs(.5/f.y - q.y))); vec2 tile = floor(g + .0); k *= (.78 + .4*hash(tile))*mix(1., .55 + .45*joint, 1. - smoothstep(.15, .6, max(f.x, f.y))); } // paving
+      gl_FragColor = vec4(haze(k, d), 1.); }` });
+  for (const { wall: a, plain: b } of chunks) { if (a.index.length) city.add(new Mesh(a.finish(lights), wall)); city.add(new Mesh(b.finish(lights), plain)); await rest(); }
+
+  // ---- screens. Small ones share one picture; each big one gets its own two.
+  const board = document.createElement("canvas"); board.width = 2048; board.height = 750; const ink = board.getContext("2d")!; ink.fillStyle = "#10101c"; ink.fillRect(0, 0, 2048, 750);
+  const shared = new CanvasTexture(board); shared.colorSpace = SRGBColorSpace; shared.anisotropy = 8; const cell = (i: number) => [(i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 3, 1 / 4, 1 / 3];
+  const SCREEN = `vec3 led(vec3 c, vec2 at, float d){ vec2 f = fwidth(at); float dots = smoothstep(.22, .5, length(fract(at) - .5)); return c*(1. - .3*dots*(1. - smoothstep(.12, .4, max(f.x, f.y)))); }`;
+  city.add(new Mesh(quads(small, cell), new ShaderMaterial({ uniforms: { map: { value: shared } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} void main(){ gl_FragColor = vec4(haze(texture2D(map, u).rgb*1.02 + .004, d*.6), 1.); }` })));
+  const big = signs.map((_, i) => {
+    const p = spot(i), [x, y, w, h] = cell(i), uniforms = { a: { value: shared as Texture }, b: { value: shared as Texture }, ra: { value: [x, y, w, h] }, rb: { value: [x, y, w, h] }, turn: { value: 0 } };
+    const face = new Mesh(new PlaneGeometry(p.w, p.h), new ShaderMaterial({ uniforms, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`,
+      fragmentShader: `uniform sampler2D a, b; uniform vec4 ra, rb; uniform float turn; varying vec2 u; ${VARY} ${HAZE} ${SCREEN}
+        void main(){ vec2 tile = floor(u*vec2(24., 12.)); float o = smoothstep(0., .22, turn*1.5 - tile.x/24. - .14*fract(sin(dot(tile, vec2(12.9, 78.2)))*43758.5)); vec2 v = clamp(u, .002, .998);
+          vec3 c = mix(texture2D(a, ra.xy + v*ra.zw).rgb, texture2D(b, rb.xy + v*rb.zw).rgb, o) + o*(1. - o)*vec3(.3,.5,.9);
+          gl_FragColor = vec4(haze(led(c, u*vec2(280., 136.7), d)*1.05 + .004, d*.5), 1.); }` }));
+    const at = (p.two ? second : first)(p.x, p.y, p.s); face.position.set(...at); face.rotation.y = -p.turn - (p.two ? Math.PI / 2 : 0); city.add(face); return { ...p, face, uniforms };
+  });
+  const paper = (w: number, h: number, paint: (k: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; paint(c.getContext("2d")!); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
+  const lamp = (map: Texture, gain: number, more = {}) => new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} void main(){ vec3 c = texture2D(map, u).rgb; gl_FragColor = vec4(haze(c*${gain.toFixed(2)} + c*c*${(gain * 1.6).toFixed(2)}, d*.6), 1.); }`, ...more });
+  const names = paper(1536, 1024, (k) => signs.forEach(({ name, tone }, i) => { // upright letters, as in Tokyo
+    const all = [...name.toLocaleUpperCase("tr")], step = Math.min(100, 940 / all.length); k.save(); k.translate(i * 128, 0); k.beginPath(); k.rect(0, 0, 128, 1024); k.clip(); k.fillStyle = "#040407"; k.fillRect(0, 0, 128, 1024); k.strokeStyle = k.shadowColor = tone; k.shadowBlur = 14; k.lineWidth = 6; k.strokeRect(12, 12, 104, 1000);
+    k.textAlign = "center"; k.textBaseline = "middle"; k.font = `700 ${step * 0.86}px "Helvetica Neue", Helvetica, Arial, sans-serif`; k.fillStyle = tone; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.shadowBlur = 0; k.globalAlpha = 0.55; k.fillStyle = "#fff"; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.restore();
+  }));
+  city.add(new Mesh(quads(neons, (i) => [i / 12, 0, 1 / 12, 1]), lamp(names, 0.8)));
+  const title = paper(1536, 750, (k) => { const g = k.createLinearGradient(0, 0, 1536, 750); g.addColorStop(0, "#3417b8"); g.addColorStop(0.55, "#b3207f"); g.addColorStop(1, "#ff7a3c"); k.fillStyle = g; k.fillRect(0, 0, 1536, 750); k.fillStyle = "#fff"; k.font = '800 250px "Inter", "Helvetica Neue", Arial, sans-serif'; words.name.split(" ").forEach((w, i) => k.fillText(w, 84, 300 + i * 232, 1370)); k.font = '600 58px "Inter", "Helvetica Neue", Arial, sans-serif'; k.fillText(words.role, 92, 660, 1350); });
+  { const m = new Mesh(new PlaneGeometry(22, 22 / 2.048), lamp(title, 0.75)); m.position.set(...second(-KERB + 1.2, 19, 0)); city.add(m); }
+
+  // ---- steam from the manholes
+  const puff = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time }, vertexShader: `varying vec2 u; varying float n; ${VARY} void main(){ u = uv; vec4 q = modelMatrix*vec4(0., 0., 0., 1.); n = q.x + q.z; w = q.xyz; vec4 e = viewMatrix*q; e.xy += position.xy; d = length(e.xyz); gl_Position = projectionMatrix*e; }`,
+    fragmentShader: `uniform float time; varying vec2 u; varying float n; ${VARY} ${NOISE} void main(){ vec2 p = vec2(u.x*3., u.y*3.6 - time*.55) + n; float f = noise(p + noise(p*1.7)*.8)*.6 + noise(p*2.6)*.4, wide = .10 + .36*u.y; float a = smoothstep(.3, .85, f)*smoothstep(wide, wide*.2, abs(u.x - .5))*smoothstep(0., .08, u.y)*smoothstep(1., .35, u.y); gl_FragColor = vec4(.40,.33,.42, a*.42*smoothstep(4., 14., d)); }` });
+  for (const p of steam) { const m = new Mesh(new PlaneGeometry(5, 7).translate(0, 3.5, 0), puff); m.position.set(p[0], 0, p[2]); m.renderOrder = 4; m.layers.set(1); scene.add(m); } camera.layers.enable(1);
+
+  // ---- the wet road. The city is drawn once more from below it; puddles show that picture sharply, the rough asphalt blurs it.
+  const wheels = { car: { value: new Vector3() }, ahead: { value: new Vector3(0, 0, -1) } }, project = { value: new Matrix4() };
+  const floor = new Mesh(ground(), new ShaderMaterial({ vertexColors: true, uniforms: { wet: { value: look.wet.texture }, project, ...wheels },
+    vertexShader: `attribute vec3 street; uniform mat4 project; varying vec3 c, at; varying vec4 r; ${VARY} void main(){ c = color; at = street; ${WORLD} r = project*q; }`,
+    fragmentShader: `uniform sampler2D wet; uniform vec3 car, ahead; varying vec3 c, at; varying vec4 r; ${VARY} ${HAZE} ${NOISE}
+      float band(float v, float half_){ float f = fwidth(v) + 1e-4; return 1. - smoothstep(half_ - f*.5, half_ + f*.5, abs(v)); }
+      void main(){
+        float soft = noise(w.xz*vec2(.17))*.55 + noise(w.xz*.43 + 7.)*.3 + noise(w.xz*1.3)*.15, pool = smoothstep(.44, .58, soft), near = 1. - smoothstep(20., 60., d);
+        float grain = mix(.5, noise(w.xz*34.), near); vec2 bump = (vec2(noise(w.xz*5.), noise(w.xz*5. + 31.)) - .5)*mix(1., .10, pool);
+        float z = mod(at.y - at.z*${SECOND.toFixed(1)}, ${BLOCK.toFixed(1)}), x = at.x, cross_ = at.z > .5 ? step(12., at.y) : step(at.y, ${(JOIN - 14).toFixed(1)}), on = cross_*step(at.y, ${(EMPIRE - 40).toFixed(1)});
+        float zebra = band(z - ${(BLOCK - 5.8).toFixed(1)}, 1.6)*step(.48, fract((x + 6.6)/1.15 + .5))*step(abs(x), 6.8), stop_ = band(z - ${(BLOCK - 8.7).toFixed(1)}, .2)*step(abs(x), 6.9);
+        float dash = (band(x - 2.35, .07) + band(x + 2.35, .07))*band(mod(z, 7.) - 3.5, 1.5)*step(2., z)*step(z, 42.), edge = band(abs(x) - 6.75, .06)*step(z, 40.);
+        float paint = clamp(zebra + stop_ + dash + edge, 0., 1.)*on*(.62 + .38*grain)*(.75 + .25*noise(w.xz*3.));
+        vec3 base = mix(vec3(.030)*(.55 + .9*grain), vec3(.010), pool*.8); base = mix(base, vec3(.42,.42,.40), paint*(1. - pool*.35));
+        vec2 to = w.xz - car.xz; float f = dot(to, ahead.xz), s = dot(to, vec2(-ahead.z, ahead.x)), away = max(f - 1.6, 0.);
+        vec3 beam = vec3(1.,.84,.62)*smoothstep(.0, 2.2, away)*exp(-away*.13)*smoothstep(1.15 + away*.42, .1, abs(s))*2.6;
+        float under = smoothstep(1.35, .55, length(vec2(s*1.25, f*.52)));
+        vec3 body = base*(c + beam)*(1. - under*.92);
+        float slope = 1. - clamp(normalize(cameraPosition - w).y, 0., 1.), fres = .035 + .965*pow(slope, 5.);
+        vec2 v = r.xy/r.w + bump*vec2(.035, .16)*min(1., 9./d + .12); float lod = mix(4.4, .4, pool)*mix(.55, 1., near);
+        vec3 seen = textureLod(wet, v, lod).rgb; if (pool < .98) seen = mix(seen, (textureLod(wet, v + vec2(0., .03), lod).rgb + textureLod(wet, v - vec2(0., .03), lod).rgb + textureLod(wet, v + vec2(0., .075), lod + .4).rgb + textureLod(wet, v - vec2(0., .075), lod + .4).rgb)*.25, .75*(1. - pool)); // rough asphalt draws lights out
+        float give = mix(.5, 1., pool)*mix(fres, min(1., fres*1.5 + .05), .7)*(1. - paint*.55);
+        gl_FragColor = vec4(haze(body + min(seen, 6.)*give*(1. - under*.6), d*.8), 1.);
+      }` })); floor.layers.set(1); scene.add(floor);
+
+  const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: { back: { value: new Matrix4() } }, vertexShader: "uniform mat4 back; varying vec3 v; void main(){ vec4 q = back*vec4(position.xy, 1., 1.); v = q.xyz/q.w; gl_Position = vec4(position.xy, 1., 1.); }",
+    fragmentShader: `varying vec3 v; ${NOISE} void main(){ vec3 n = normalize(v); float y = abs(n.y); vec3 c = mix(vec3(.105,.058,.150), vec3(.040,.032,.125), smoothstep(0., .22, y)); c = mix(c, vec3(.006,.011,.045), smoothstep(.2, .8, y));
+      vec2 p = n.xz/(y + .25)*3.; c += vec3(.05,.03,.06)*smoothstep(.45, .85, noise(p)*.6 + noise(p*2.3)*.4)*smoothstep(.05, .4, y)*(1. - y); gl_FragColor = vec4(c, 1.); }` })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+
+  // ---- the Beetle, with the street mirrored in its paint
+  const car = new Group(); scene.add(car); car.scale.setScalar(1.75); beetle.scene.rotation.y = Math.PI; car.add(beetle.scene); skin.flipY = false;
+  const mirrorRoom = () => { const room = new Scene(), add = (c: string, g: number, x: number, y: number, z: number, w: number, h: number, q: number) => { const m = new Mesh(new BoxGeometry(w, h, q), new MeshBasicMaterial({ color: new Color(c).multiplyScalar(g) })); m.position.set(x, y, z); room.add(m); }; room.background = new Color(0.03, 0.024, 0.08);
+    for (let i = -3; i < 4; i++) { add("#ffd9a8", 2.6, 6, 8, i * 9, 1.6, 0.3, 0.6); add("#ffd9a8", 2.6, -6, 8, i * 9, 1.6, 0.3, 0.6); add(["#ffe0b0", "#ff5a8a", "#7fd0ff"][(i + 3) % 3], 1.6, 11, 2.5, i * 9, 0.5, 4, 7); add(["#7dff9a", "#ffd0a0", "#c77dff"][(i + 3) % 3], 1.4, -11, 2.5, i * 9, 0.5, 4, 7); } add("#ffffff", 1.4, 12, 14, -12, 1, 9, 18); add("#08080c", 1, 0, -2, 0, 60, 0.1, 80); const g = new PMREMGenerator(renderer), t = g.fromScene(room, 0.02).texture; g.dispose(); return t; };
+  const env = mirrorRoom(); { const c = document.createElement("canvas"), i = skin.image as ImageBitmap; c.width = i.width; c.height = i.height; const k = c.getContext("2d")!; k.scale(1, -1); k.drawImage(i, 0, -i.height); const t = new CanvasTexture(c); t.flipY = false; t.colorSpace = SRGBColorSpace; t.anisotropy = 8;
+    const paint = new MeshStandardMaterial({ map: t, roughness: 0.24, metalness: 0.12, envMap: env, envMapIntensity: 1.25 }), glass = new MeshStandardMaterial({ color: "#05070d", roughness: 0.05, metalness: 0.4, envMap: env, envMapIntensity: 1.6 });
+    beetle.scene.traverse((o) => { const m = o as Mesh; if (m.isMesh) m.material = (m.material as Material).name.startsWith("lambert1") ? paint : glass; }); }
+  const part = (w: number, h: number, q: number, x: number, y: number, z: number, m: Material) => { const o = new Mesh(new BoxGeometry(w, h, q), m); o.position.set(x, y, z); car.add(o); return o; }, tail = new MeshBasicMaterial({ color: new Color(1, 0.035, 0.015).multiplyScalar(5) }), front = new MeshBasicMaterial({ color: new Color(1, 0.85, 0.62).multiplyScalar(5) });
+  for (const s of [-1, 1]) { part(0.09, 0.09, 0.05, s * 0.37, 0.425, 1.145, tail); part(0.12, 0.12, 0.05, s * 0.36, 0.44, -1.13, front); }
+  const plate = paper(512, 128, (k) => { k.fillStyle = "#f4f4ef"; k.fillRect(0, 0, 512, 128); k.fillStyle = "#1d3fb8"; k.fillRect(0, 0, 48, 128); k.fillStyle = "#fff"; k.font = "700 26px sans-serif"; k.textAlign = "center"; k.fillText("TR", 24, 114); k.fillStyle = "#0a0a0a"; k.font = "700 92px Arial, sans-serif"; k.fillText("35 YNC 45", 280, 97, 446); });
+  { const o = new Mesh(new PlaneGeometry(0.48, 0.12), new MeshBasicMaterial({ map: plate, color: new Color(0.62, 0.6, 0.58) })); o.position.set(0, 0.447, 1.2); car.add(o); }
+  scene.add(new HemisphereLight("#8f86d8", "#8a5a48", 1.1)); const key = new DirectionalLight("#fff", 1.6); scene.add(key, key.target);
+
+  // ---- pictures for the big screens arrive one after another, in the order they are met
+  const width1 = phone ? 1024 : 1536;
+  const pictures = async () => {
+    for (const [i, s] of files.covers.entries()) { const t = await fetchPicture(s, 512).catch(() => null); if (t) { ink.save(); ink.translate((i % 4) * 512, (Math.floor(i / 4) + 1) * 250); ink.scale(1, -1); ink.drawImage(t.image as ImageBitmap, 0, 0, 512, 250); ink.restore(); shared.needsUpdate = true; (t.image as ImageBitmap).close(); } }
+    for (let i = 0; i < big.length; i++) for (const [k, url] of [["a", files.covers[i]], ["b", files.insides[i]]] as const) { const t = await fetchPicture(url, width1).catch(() => null); if (!t) continue; await new Promise(requestAnimationFrame); renderer.initTexture(t); const u = big[i].uniforms; u[k].value = t; u[k === "a" ? "ra" : "rb"].value = [0, 0, 1, 1]; }
+  };
+
+  // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
+  const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), up = new Vector3(0, 1, 0);
+  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false;
+  const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
+  const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
+  const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
+  const put = (o: Vector3, s: number, off: number, y: number) => { const p = road(s, off); o.set(p.x, y, p.z); return p.turn; };
+  function draw(dt: number) {
+    const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s;
+    put(eye, s, MathUtils.lerp(0, -b.side * (tall ? 1.6 : 2.6), hold), MathUtils.lerp(MathUtils.lerp(3.3, 2.9, hold), 2.5, last));
+    put(aim, s + MathUtils.lerp(34, 60, last), 0, MathUtils.lerp(5.0, tall ? 32 : 26.5, last)); { const p = b.face.position; v.set(p.x, b.y - (tall ? 5.6 : 2.7), p.z); if (!b.two) v.x *= tall ? 0.93 : 0.6; else v.z = -JOIN + (p.z + JOIN) * (tall ? 0.93 : 0.6); }
+    aim.lerp(v, hold * (tall ? 0.9 : 0.82));
+    camera.position.copy(eye); if (!still) { camera.position.y += Math.sin(time.value * 0.7) * 0.025; camera.position.x += Math.sin(time.value * 0.43) * 0.03; } camera.up.copy(up); camera.lookAt(aim);
+    camera.fov = MathUtils.lerp(tall ? 69 : 46, tall ? 74 : 60, last); camera.updateProjectionMatrix();
+    const lead = tall ? 13.5 : MathUtils.lerp(10.8, 17.5, Math.max(hold, last)), lane = MathUtils.lerp(tall ? 1.9 : 2.6, b.side * (tall ? 2.2 : 4), hold), a = put(car.position, s + lead, MathUtils.lerp(lane, 2.4, last), 0.012);
+    bank = MathUtils.damp(bank, a > 0.02 && a < 1.55 ? MathUtils.clamp(v0 * 0.0022, -0.045, 0.045) : 0, 6, dt); dip = MathUtils.damp(dip, MathUtils.clamp((v0 - before) * 0.004, -0.02, 0.02), 7, dt); before = v0; car.rotation.set(dip, -a, bank, "YXZ");
+    wheels.car.value.copy(car.position); wheels.ahead.value.set(Math.sin(a), 0, -Math.cos(a));
+    // The nearest screen colours the car.
+    const c = signs[i].light; key.color.setRGB(c[0] + 0.12, c[1] + 0.1, c[2] + 0.1); key.position.copy(b.face.position); key.target.position.copy(car.position); key.intensity = 0.7 + hold * 2.2;
+    camera.updateMatrixWorld(); sky.material.uniforms.back.value.copy(camera.matrixWorld).multiply(camera.projectionMatrixInverse).premultiply(new Matrix4().makeTranslation(-camera.position.x, -camera.position.y, -camera.position.z));
+    // Seen from under the road.
+    below.copy(camera, false); below.layers.set(0); below.position.set(camera.position.x, -camera.position.y, camera.position.z); aim.y *= -1; below.up.set(0, -1, 0); below.lookAt(aim); aim.y *= -1; below.updateMatrixWorld(); below.projectionMatrix.copy(camera.projectionMatrix);
+    project.value.set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1).multiply(below.projectionMatrix).multiply(below.matrixWorldInverse);
+    const keep = sky.material.uniforms.back.value.clone(); sky.material.uniforms.back.value.copy(below.matrixWorld).multiply(camera.projectionMatrixInverse).premultiply(new Matrix4().makeTranslation(-below.position.x, -below.position.y, -below.position.z));
+    renderer.info.reset(); renderer.setRenderTarget(look.wet); renderer.render(scene, below); sky.material.uniforms.back.value.copy(keep);
+    look.draw(scene, camera, time.value); onDraw(u);
+    return hold > 0.55 ? i : -1;
+  }
+  const pace = createPace(0.7, phone ? 1.5 : 1.35, Math.min(devicePixelRatio, 2), () => fit());
+  function fit() { const w = Math.round(width * pace.ratio), h = Math.round(height * pace.ratio); renderer.setSize(w, h, false); look.size(w, h); }
+  let clock = 0, timer = 0;
+  /** Pulls the car towards where the page is, gathering speed and slowing down like something with weight. */
+  function follow(dt: number) { if (still) { now = target; return; } const k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
+  function frame(ms: number) {
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target; odd = !odd; if (idle && odd && !still) return; // standing still, half the frames are enough
+    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt);
+    const at = draw(dt); if (at !== seen) { if (seen >= 0) big[seen].uniforms.turn.value = 0; seen = at; since = 0; }
+    if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
+  }
+  const run = () => { if (alive || document.hidden || !ready) return; alive = true; clock = performance.now(); requestAnimationFrame(frame); }; document.addEventListener("visibilitychange", () => { alive = false; run(); });
+  function resize() { width = canvas.clientWidth; height = canvas.clientHeight; tall = width / height < 1.05; camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
+  resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true; void pictures();
+  return {
+    /** `now` skips the ride. */
+    to(u: number, jump = false) { target = u; if (jump) { now = u; speed = 0; lastS = where(u); } timer = 0; run(); },
+    corners(i: number) { const { face, w, h } = big[i]; face.updateMatrixWorld(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { v.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(face.matrixWorld).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }); },
+    resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, now, target, seen }),
+  };
+}

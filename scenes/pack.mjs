@@ -1,10 +1,10 @@
 // Turns rendered PNG pictures into the films the site plays: node scenes/pack.mjs <folder with the renders>
-// Expects aw, at (street, wide and tall), tw, tt (tower) with even.json and spots.json, and asw, ast, tsw, tst with the stills.
+// Expects tw, tt (tower, wide and tall) with even.json and spots.json, and tsw, tst with the stills.
 import sharp from "sharp"; import fs from "node:fs"; import path from "node:path";
 const D = process.argv[2], OUT = "public/film", cuts = {};
 const png = (dir) => fs.readdirSync(path.join(D, dir)).filter((f) => f.endsWith(".png")).map((f) => [parseFloat(f), path.join(D, dir, f)]).sort((a, b) => a[0] - b[0]);
 const jobs = [];
-for (const [key, dir, stills, id, first] of [["streetWide", "aw", "asw", "street-wide", -1], ["streetTall", "at", "ast", "street-tall", -1], ["towerWide", "tw", "tsw", "tower-wide", 0], ["towerTall", "tt", "tst", "tower-tall", 0]]) {
+for (const [key, dir, stills, id, first] of [["towerWide", "tw", "tsw", "tower-wide", 0], ["towerTall", "tt", "tst", "tower-tall", 0]]) {
   const at = JSON.parse(fs.readFileSync(path.join(D, dir, "us.json"))), spots = JSON.parse(fs.readFileSync(path.join(D, dir, "spots.json")));
   const have = png(dir), sharpOnes = png(stills), to = `${OUT}/${id}`; fs.mkdirSync(to, { recursive: true });
   const pick = (list, u) => { const best = list.reduce((a, b) => (Math.abs(b[0] - u) < Math.abs(a[0] - u) ? b : a)); if (Math.abs(best[0] - u) > 0.002 && !process.env.DRAFT) throw new Error(`${dir}: no picture for ${u}`); return best[1]; };
