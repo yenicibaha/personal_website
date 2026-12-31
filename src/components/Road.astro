@@ -13,6 +13,7 @@
       let wide = innerWidth;
       addEventListener("scroll", () => road.drive(scrollY), { passive: true });
       addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; road.resize(); } });
+      new ResizeObserver(road.measure).observe(document.body);
       canvas.classList.add("ready");
     } catch {} // Without WebGL the sky alone stays behind the page.
   };

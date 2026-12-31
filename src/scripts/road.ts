@@ -1,39 +1,45 @@
 import {
-  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, InstancedMesh, MathUtils,
-  Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, ShaderMaterial, Shape, SRGBColorSpace, Vector2, WebGLRenderer, type Material,
+  AdditiveBlending, BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, CapsuleGeometry, CatmullRomCurve3, CylinderGeometry, DirectionalLight, DoubleSide, Float32BufferAttribute, Group,
+  HemisphereLight, InstancedMesh, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Points, PointsMaterial, Scene, ShaderMaterial, SphereGeometry,
+  SRGBColorSpace, Vector3, WebGLRenderer, type Material,
 } from "three";
 
-// The road is a curve over distance s: it lingers in one margin, then crosses behind the page to the other.
-const BEND = 0.105, HOLD = 2.1, EYE = 2.6, FAR = 95;
-const SHEET = 960;
+// The road keeps to one margin and changes sides wherever the page changes sections. It ends with the page.
+const EYE = 2.6, FAR = 95, SHEET = 960;
+const SPEED = 0.024, START = 3; // road units per scrolled pixel, and where the page's top is
+const SWING = 2.4, TURN = 2.6, TURNS = 8; // how far a crossing goes sideways, how long it takes, the most there can be
 
 export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
   const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
   const scene = new Scene(), camera = new PerspectiveCamera(50, 1, 0.1, 400);
-  let sway = 1, half = 1;
-  const x = (s: number) => (sway * Math.tanh(HOLD * Math.cos(s * BEND))) / Math.tanh(HOLD);
+  const turns = new Array<number>(TURNS).fill(1e5);
+  let half = 1, end = 1e5;
+  // 1 in the right margin, -1 in the left one.
+  const side = (s: number) => turns.reduce((v, c, i) => v - (i % 2 ? -1 : 1) * (1 + Math.tanh((s - c) / TURN)), 1);
+  const x = (s: number) => SWING * side(s);
   const y = (s: number) => 0.55 * Math.sin(s * 0.083) + 0.3 * Math.sin(s * 0.19);
   const slope = (f: (s: number) => number, s: number) => (f(s + 0.05) - f(s - 0.05)) / 0.1;
 
   // ---- squared ground with the road drawn into it
-  const uniforms = { s: { value: 0 }, sway: { value: 1 }, half_: { value: 1 }, base: { value: 0 } };
+  const uniforms = { s: { value: 0 }, turns: { value: turns }, half_: { value: 1 }, base: { value: 0 }, mid: { value: 0 }, end: { value: end } };
   const ground = new Mesh(new PlaneGeometry(1, 1, 1, 260), new ShaderMaterial({
     uniforms, transparent: true, depthWrite: false,
-    vertexShader: `uniform float s, base; varying vec2 w; varying float d;
-      void main(){ float t = uv.y; d = mix(.6, ${FAR}., t*t); w = vec2(position.x*(30. + d*4.), s + d);
+    vertexShader: `uniform float s, base, mid; varying vec2 w; varying float d;
+      void main(){ float t = uv.y; d = mix(.6, ${FAR}., t*t); w = vec2(mid + position.x*(30. + d*5.), s + d);
         float h = .55*sin(w.y*.083) + .3*sin(w.y*.19) - base;
         gl_Position = projectionMatrix * viewMatrix * vec4(w.x, h, -d, 1.); }`,
-    fragmentShader: `uniform float sway, half_; varying vec2 w; varying float d;
-      float road(float s){ return sway*tanh(${HOLD}*cos(s*${BEND}))/tanh(${HOLD}); }
+    fragmentShader: `uniform float half_, end, turns[${TURNS}]; varying vec2 w; varying float d;
+      float road(float s){ float v = 1., k = 1.; for (int i = 0; i < ${TURNS}; i++) { v -= k*(1. + tanh(clamp((s - turns[i])/${TURN}, -9., 9.))); k = -k; } return ${SWING}*v; }
       float line(float v, float width){ float f = fwidth(v); return 1. - smoothstep(width, width + f*1.4, abs(v)); }
       void main(){
-        float k = (road(w.y+.05) - road(w.y-.05))/.1, off = (w.x - road(w.y))/sqrt(1. + k*k);
+        float k = (road(w.y+.05) - road(w.y-.05))/.1, off = (w.x - road(w.y))/sqrt(1. + k*k), over = w.y - (end - half_);
+        float mid_ = off; if (over > 0.) off = length(vec2(off, over)); // the road closes in a half circle
         vec2 g = w/1.6, f = fwidth(g), n = abs(fract(g - .5) - .5)/max(f, vec2(1e-4)); vec2 q = (1. - min(n, 1.))*(1. - smoothstep(.12, .5, f));
         vec4 c = vec4(.70,.74,1., max(q.x, q.y)*.34);
         float a = 1. - smoothstep(half_, half_ + fwidth(off)*1.4, abs(off));
         c = mix(c, vec4(.030,.034,.085,.96), a);
         float edge = line(abs(off) - half_*.9, half_*.028); c = mix(c, vec4(.80,.84,1.,.95), edge);
-        float dash = line(off, half_*.03)*step(.5, fract(w.y/2.4)); c = mix(c, vec4(1.,.76,.42,1.), dash);
+        float dash = line(mid_, half_*.03)*step(.5, fract(w.y/2.4))*step(over, -half_); c = mix(c, vec4(1.,.76,.42,1.), dash);
         c.a *= exp(-d*d/2600.)*smoothstep(${FAR}., ${FAR - 25}., d);
         gl_FragColor = c;
         #include <colorspace_fragment>
@@ -58,54 +64,110 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
 
   // ---- stars above the horizon
   const dots = new Float32Array(150 * 3);
-  for (let i = 0, r = 7; i < 150; i++) { const n = () => (r = (r * 16807) % 2147483647) / 2147483647; dots.set([(n() - 0.5) * 420, 4 + n() * 90, -190], i * 3); }
+  for (let i = 0, r = 7; i < 150; i++) { const n = () => (r = (r * 16807) % 2147483647) / 2147483647; dots.set([(n() - 0.5) * 460, 4 + n() * 90, -190], i * 3); }
   const stars = new BufferGeometry(); stars.setAttribute("position", new BufferAttribute(dots, 3));
-  scene.add(new Points(stars, new PointsMaterial({ size: 1.6, sizeAttenuation: false, color: "#dfe4ff", transparent: true, opacity: 0.7 })));
+  const sky = new Points(stars, new PointsMaterial({ size: 1.6, sizeAttenuation: false, color: "#dfe4ff", transparent: true, opacity: 0.7 }));
+  scene.add(sky);
 
-  // ---- the car, one unit wide, nose towards -z
-  scene.add(new HemisphereLight("#b9c4ff", "#3a2440", 2.6));
+  // ---- an old Beetle, one unit wide, nose towards -z
+  scene.add(new HemisphereLight("#c3ccff", "#3a2440", 2.6));
   const sun = new DirectionalLight("#ffd9b0", 3); sun.position.set(-3, 5, 4); scene.add(sun);
-  const car = new Group(), wheels: Mesh[] = [];
-  const paint = new MeshStandardMaterial({ color: "#f2752f", roughness: 0.35, metalness: 0.15 }), glass = new MeshStandardMaterial({ color: "#131a36", roughness: 0.15, metalness: 0.4 });
-  const chrome = new MeshStandardMaterial({ color: "#cfd4e6", roughness: 0.3, metalness: 0.6 }), rubber = new MeshStandardMaterial({ color: "#0c0d14", roughness: 0.9 });
-  const slab = (points: number[][], width: number, bevel: number) => {
-    const g = new ExtrudeGeometry(new Shape(points.map(([a, b]) => new Vector2(a, b))), { depth: width - 2 * bevel, bevelSize: bevel, bevelThickness: bevel, bevelSegments: 4, steps: 1 });
-    return g.translate(0, 0, -(width - 2 * bevel) / 2).rotateY(Math.PI / 2);
+  const car = new Group(), wheels: Group[] = [], PAINT = "#f2752f";
+  const paint = new MeshStandardMaterial({ color: PAINT, roughness: 0.32, metalness: 0.1 });
+  const chrome = new MeshStandardMaterial({ color: "#dfe3f2", roughness: 0.25, metalness: 0.55 }), rubber = new MeshStandardMaterial({ color: "#0c0d14", roughness: 0.9 });
+  const picture = (w: number, h: number, draw: (k: CanvasRenderingContext2D) => void) => {
+    const c = document.createElement("canvas"); c.width = w; c.height = h; draw(c.getContext("2d")!);
+    const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t;
   };
-  put(car, slab([[-0.98, 0.24], [0.98, 0.24], [1, 0.42], [0.92, 0.5], [0.3, 0.55], [-0.9, 0.56], [-1, 0.48]], 1, 0.05), paint);
-  put(car, slab([[-0.72, 0.56], [0.42, 0.56], [0.12, 0.86], [-0.52, 0.87]], 0.84, 0.05), glass);
-  put(car, slab([[-0.54, 0.89], [0.13, 0.88], [0.1, 0.92], [-0.5, 0.93]], 0.84, 0.03), paint);
+  // Windows and panel lines, unrolled: across is left to right over the roof, down is nose to tail.
+  const LONG = 1.2;
+  const skin = picture(1024, 1024, (k) => {
+    const U = (u: number) => u * 1024, Z = (z: number) => ((z + LONG) / (2 * LONG)) * 1024;
+    k.fillStyle = PAINT; k.fillRect(0, 0, 1024, 1024);
+    const pane = (u0: number, u1: number, z0: number, z1: number, r: number) => {
+      k.beginPath(); k.roundRect(U(u0), Z(z0), U(u1 - u0), Z(z1) - Z(z0), r); k.fillStyle = "#141b38"; k.fill(); k.lineWidth = 9; k.strokeStyle = "#d9deee"; k.stroke();
+    };
+    pane(0.24, 0.76, -0.5, -0.31, 26); pane(0.34, 0.66, 0.4, 0.64, 46);
+    for (const [a, b] of [[0.07, 0.25], [0.75, 0.93]]) { pane(a, b, -0.3, 0.06, 22); pane(a, b, 0.11, 0.42, 34); }
+    k.strokeStyle = "rgb(90 30 5 / 0.75)"; k.lineWidth = 6;
+    for (let i = 0; i < 9; i++) for (const u of [0.385, 0.515]) { k.beginPath(); k.moveTo(U(u + i * 0.0125), Z(0.69)); k.lineTo(U(u + i * 0.0125), Z(0.76)); k.stroke(); }
+    k.lineWidth = 5; k.beginPath(); k.roundRect(U(0.27), Z(0.8), U(0.46), Z(1.3) - Z(0.8), 70); k.stroke();
+    k.beginPath(); k.roundRect(U(0.2), Z(-1.3), U(0.6), Z(-0.58) - Z(-1.3), 90); k.stroke();
+  });
+  const shell = () => {
+    const spine = new CatmullRomCurve3([
+      [-1.2, 0.34, 0.1], [-1.12, 0.47, 0.22], [-0.9, 0.59, 0.31], [-0.55, 0.67, 0.37], [-0.28, 0.91, 0.385], [0, 0.985, 0.39], [0.28, 0.965, 0.385],
+      [0.55, 0.86, 0.37], [0.8, 0.71, 0.33], [1.02, 0.54, 0.27], [1.15, 0.41, 0.2], [1.2, 0.32, 0.1],
+    ].map(([z, t, w]) => new Vector3(z, t, w)));
+    const rows = spine.getPoints(70), N = 40, at: number[] = [], uv: number[] = [], index: number[] = [];
+    rows.forEach(({ x: z, y: top, z: w }, r) => {
+      const belt = Math.min(0.42, top - 0.05);
+      for (let i = 0; i <= N + 2; i++) {
+        const a = MathUtils.clamp((i - 1) / N, 0, 1), c = -Math.cos(a * Math.PI), h = Math.sin(a * Math.PI), low = i === 0 || i === N + 2;
+        at.push(w * Math.sign(c) * Math.abs(c) ** 0.82, low ? 0.2 : belt + (top - belt) * Math.max(0, h) ** 0.82, z); uv.push(a, 1 - (z + LONG) / (2 * LONG));
+        if (r && i) { const q = r * (N + 3) + i, p = q - N - 3; index.push(p - 1, q - 1, p, p, q - 1, q); }
+      }
+    });
+    const g = new BufferGeometry(); g.setAttribute("position", new Float32BufferAttribute(at, 3)); g.setAttribute("uv", new Float32BufferAttribute(uv, 2)); g.setIndex(index); g.computeVertexNormals();
+    return g;
+  };
+  put(car, shell(), new MeshStandardMaterial({ map: skin, roughness: 0.32, metalness: 0.1, side: DoubleSide }));
+  const ball = new SphereGeometry(1, 28, 18), red = new MeshBasicMaterial({ color: "#ff3b30" });
+  const blob = (m: Material, px: number, py: number, pz: number, sx: number, sy: number, sz: number) => put(car, ball, m, px, py, pz).scale.set(sx, sy, sz);
   for (const s of [-1, 1]) {
-    put(car, new BoxGeometry(0.035, 0.36, 0.05).rotateX(-0.5), paint, s * 0.41, 0.73, 0.64);
-    put(car, new BoxGeometry(0.2, 0.1, 0.03), new MeshBasicMaterial({ color: "#ff3b30" }), s * 0.35, 0.45, 1.045);
-    put(car, new PlaneGeometry(0.62, 0.5), glow(255, 60, 40), s * 0.35, 0.45, 1.08);
-    for (const z of [-0.62, 0.62]) wheels.push(put(car, new CylinderGeometry(0.21, 0.21, 0.2, 22).rotateZ(Math.PI / 2), rubber, s * 0.42, 0.21, z));
-    const beam = put(car, new PlaneGeometry(1.5, 4.6).rotateX(-Math.PI / 2), glow(255, 214, 150), s * 0.3, 0.05, -3); (beam.material as MeshBasicMaterial).opacity = 0.55;
+    for (const z of [-0.78, 0.78]) {
+      blob(paint, s * 0.355, 0.27, z, 0.145, 0.27, 0.36);
+      const w = new Group(); w.position.set(s * 0.41, 0.19, z); car.add(w); wheels.push(w);
+      put(w, new CylinderGeometry(0.19, 0.19, 0.15, 24).rotateZ(Math.PI / 2), rubber);
+      put(w, ball, chrome, s * 0.07).scale.set(0.03, 0.1, 0.1);
+    }
+    put(car, new BoxGeometry(0.12, 0.04, 0.95), rubber, s * 0.42, 0.19, 0);
+    blob(chrome, s * 0.37, 0.415, 1.02, 0.058, 0.088, 0.06); blob(red, s * 0.37, 0.415, 1.045, 0.045, 0.072, 0.055);
+    put(car, new PlaneGeometry(0.5, 0.45), glow(255, 60, 40), s * 0.37, 0.415, 1.13);
+    blob(chrome, s * 0.36, 0.42, -1.06, 0.085, 0.085, 0.06);
+    put(car, new CapsuleGeometry(0.022, 0.13, 4, 10), chrome, s * 0.22, 0.29, 1.3); // overriders
+    put(car, new CylinderGeometry(0.024, 0.024, 0.16, 12).rotateX(Math.PI / 2), chrome, s * 0.1, 0.17, 1.22); // exhausts
+    const beam = put(car, new PlaneGeometry(1.5, 4.6).rotateX(-Math.PI / 2), glow(255, 214, 150), s * 0.3, 0.05, -3.3); (beam.material as MeshBasicMaterial).opacity = 0.55;
   }
-  put(car, new BoxGeometry(1.02, 0.09, 0.08), chrome, 0, 0.27, 1.03);
-  const plate = document.createElement("canvas"); plate.width = 192; plate.height = 48;
-  const ink = plate.getContext("2d")!; ink.fillStyle = "#f4f4f0"; ink.fillRect(0, 0, 192, 48); ink.fillStyle = "#1d3fb8"; ink.fillRect(0, 0, 20, 48); ink.fillStyle = "#111"; ink.font = "700 38px sans-serif"; ink.textAlign = "center"; ink.fillText("35 BAHA", 106, 38);
-  const number = new CanvasTexture(plate); number.colorSpace = SRGBColorSpace;
-  put(car, new PlaneGeometry(0.34, 0.085), new MeshBasicMaterial({ map: number }), 0, 0.42, 1.06);
+  for (const z of [-1.24, 1.26]) put(car, new CapsuleGeometry(0.034, 0.84, 6, 14).rotateZ(Math.PI / 2), chrome, 0, 0.27, z);
+  const number = picture(512, 112, (k) => {
+    k.fillStyle = "#f6f6f2"; k.fillRect(0, 0, 512, 112); k.fillStyle = "#1d3fb8"; k.fillRect(0, 0, 44, 112); k.fillStyle = "#fff"; k.font = "700 24px sans-serif"; k.textAlign = "center"; k.fillText("TR", 22, 100);
+    k.fillStyle = "#0c0c0c"; k.font = "700 84px Arial, sans-serif"; k.fillText("35 YNC 45", 278, 87, 446);
+  });
+  put(car, new PlaneGeometry(0.46, 0.1).rotateX(-0.28), new MeshBasicMaterial({ map: number }), 0, 0.42, 1.235);
   // Roof rack with luggage.
-  for (const z of [-0.02, 0.4]) put(car, new BoxGeometry(0.8, 0.025, 0.03), chrome, 0, 0.965, z);
-  put(car, new BoxGeometry(0.44, 0.17, 0.42), new MeshStandardMaterial({ color: "#8a5a34", roughness: 0.8 }), -0.14, 1.065, 0.2);
-  put(car, new BoxGeometry(0.24, 0.13, 0.36), new MeshStandardMaterial({ color: "#3f6fae", roughness: 0.8 }), 0.24, 1.045, 0.2);
+  for (const z of [-0.16, 0.2]) put(car, new BoxGeometry(0.58, 0.02, 0.025), chrome, 0, 1.0, z);
+  put(car, new BoxGeometry(0.32, 0.15, 0.36), new MeshStandardMaterial({ color: "#8a5a34", roughness: 0.8 }), -0.1, 1.085, 0.02);
+  put(car, new BoxGeometry(0.17, 0.11, 0.3), new MeshStandardMaterial({ color: "#3f6fae", roughness: 0.8 }), 0.17, 1.065, 0.02);
   scene.add(car);
 
-  let width = 0, height = 0, depth = 4, size = 0.6, target = scrollY, now = scrollY, pending = false, last = 0;
+  // ---- the barrier where the road ends
+  const gate = new Group();
+  const stripes = picture(512, 48, (k) => { k.fillStyle = "#f6f6f2"; k.fillRect(0, 0, 512, 48); k.fillStyle = "#e5392f"; for (let i = -1; i < 9; i++) { k.beginPath(); k.moveTo(i * 64, 48); k.lineTo(i * 64 + 32, 48); k.lineTo(i * 64 + 64, 0); k.lineTo(i * 64 + 32, 0); k.fill(); } });
+  for (const h of [0.5, 0.82]) put(gate, new BoxGeometry(1.8, 0.2, 0.05), new MeshBasicMaterial({ map: stripes }), 0, h, 0);
+  for (const s of [-1, 1]) {
+    put(gate, new BoxGeometry(0.07, 0.95, 0.07), chrome, s * 0.72, 0.475, -0.05);
+    put(gate, ball, red, s * 0.72, 1.03, 0).scale.setScalar(0.075); put(gate, new PlaneGeometry(0.7, 0.7), glow(255, 60, 40), s * 0.72, 1.03, 0.09);
+  }
+  scene.add(gate);
+
+  let width = 0, height = 0, depth = 4, size = 0.6, focal = 1, reach = 1, target = scrollY, now = scrollY, pending = false, last = 0;
   const m = new Matrix4();
   function draw() {
-    const s = 3 + now * 0.017, at = s + depth, base = y(at);
-    uniforms.s.value = s; uniforms.base.value = base;
-    const kx = slope(x, at), turn = (kx - slope(x, at - 1.2)) * 0.5;
-    car.position.set(x(at) + half * 0.42 * Math.cos(Math.atan(kx)), 0.01, -depth);
-    car.rotation.set(Math.atan(slope(y, at)), -Math.atan(kx) * 0.9, MathUtils.clamp(turn, -0.08, 0.08), "YXZ");
-    for (const w of wheels) w.rotation.x = -at / (0.21 * size);
+    const s = START + now * SPEED, at = s + depth, base = y(at), here = side(at);
+    uniforms.s.value = s; uniforms.base.value = base; uniforms.mid.value = SWING * here;
+    // The camera stays behind the car, and the picture slides so that the road stands in its margin.
+    camera.position.x = SWING * here; camera.setViewOffset(width, height, -reach * here, height * (0.5 - HORIZON), width, height);
+    sky.position.x = SWING * here - (reach * here * 190) / focal;
+    const kx = slope(x, at), turn = (kx - slope(x, at - 1.2)) * 0.4, yaw = Math.atan(kx);
+    car.position.set(x(at) + half * 0.42 * Math.cos(yaw), 0.01, -depth + half * 0.42 * Math.sin(yaw));
+    car.rotation.set(Math.atan(slope(y, at)), -yaw * 0.95, MathUtils.clamp(turn, -0.08, 0.08), "YXZ");
+    for (const w of wheels) w.rotation.x = -at / (0.19 * size);
+    const last = end - half * 0.6; gate.visible = last - s < FAR; gate.position.set(x(last), y(last) - base, -(last - s));
     const first = Math.ceil((s + 1.5) / GAP);
     for (let i = 0; i < COUNT; i++) {
       const p = (first + (i >> 1)) * GAP, k = Math.sqrt(1 + slope(x, p) ** 2), side = (i % 2 ? 1 : -1) * half * 1.2 * k;
-      m.makeScale(size * 1.5, size * 1.5, size * 1.5).setPosition(x(p) + side, y(p) - base, -(p - s));
+      m.makeScale(...(p > end - half ? [0, 0, 0] : [size * 1.5, size * 1.5, size * 1.5]) as [number, number, number]).setPosition(x(p) + side, y(p) - base, -(p - s));
       posts.setMatrixAt(i, m); lamps.setMatrixAt(i, m);
     }
     posts.instanceMatrix.needsUpdate = lamps.instanceMatrix.needsUpdate = true;
@@ -121,19 +183,31 @@ export function createRoad(canvas: HTMLCanvasElement, still: boolean) {
     if (pending) requestAnimationFrame(frame);
   }
   const wake = () => { if (!pending) { pending = true; last = performance.now(); requestAnimationFrame(frame); } };
+  // Finds the open stretches between the page's sections: the car changes sides as each one passes it.
+  function measure() {
+    const top = canvas.ownerDocument.documentElement, gaps: number[] = [];
+    document.querySelectorAll<HTMLElement>("main > section").forEach((el) => {
+      const open = parseFloat(getComputedStyle(el).marginTop);
+      if (open > 20) gaps.push(el.getBoundingClientRect().top + scrollY - open / 2);
+    });
+    const early = width < 700 ? 120 : 240;
+    turns.fill(1e5); gaps.slice(0, TURNS).forEach((g, i) => (turns[i] = START + Math.max(g - foot * height, early) * SPEED + depth));
+    end = START + Math.max(0, top.scrollHeight - innerHeight) * SPEED + depth + size * 1.25 + half * 2.4;
+    uniforms.end.value = end; wake();
+  }
+  const HORIZON = 0.24, foot = 0.84;
   function resize() {
     width = canvas.clientWidth; height = canvas.clientHeight;
     renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(width, height, false);
-    const focal = height * 0.9, horizon = 0.24, foot = width < 700 ? 0.8 : 0.84;
-    camera.fov = MathUtils.radToDeg(2 * Math.atan(0.5 / 0.9)); camera.aspect = width / height;
-    camera.position.set(0, EYE, 0); camera.setViewOffset(width, height, 0, height * (0.5 - horizon), width, height);
-    depth = (EYE * 0.9) / (foot - horizon);
-    const margin = (width - SHEET) / 2, px = margin > 90 ? SHEET / 2 + margin * 0.3 : width * 0.2;
-    const carPx = margin > 90 ? MathUtils.clamp(margin * 0.4, 64, 140) : 104;
-    size = (carPx * depth) / focal; half = size * 1.35; sway = (px * depth) / focal - half * 0.42;
-    car.scale.setScalar(size); uniforms.sway.value = sway; uniforms.half_.value = half;
-    wake();
+    focal = height * 0.9; camera.fov = MathUtils.radToDeg(2 * Math.atan(0.5 / 0.9)); camera.aspect = width / height;
+    camera.position.set(0, EYE, 0); depth = (EYE * 0.9) / (foot - HORIZON);
+    // Next to the boxes where there is room, else behind them.
+    const margin = (width - SHEET) / 2, roomy = margin > 90, road = roomy ? Math.min(margin * 0.43, 170) : Math.min(width * 0.235, 120);
+    reach = roomy ? SHEET / 2 + Math.min(margin * 0.5, 260) : width / 2 - road * 1.1;
+    half = (road * depth) / focal; size = half * 0.88;
+    car.scale.setScalar(size); gate.scale.setScalar(half); uniforms.half_.value = half;
+    measure();
   }
   resize(); draw();
-  return { drive(top: number) { target = Math.max(0, top); wake(); }, resize };
+  return { drive(top: number) { target = Math.max(0, top); wake(); }, resize, measure };
 }
