@@ -1,17 +1,14 @@
 ---
-// The page drives a Beetle down an avenue of screens, one per project. Without WebGL the projects are a plain list.
+// The page drives a Beetle down an avenue of screens, one per project. Without script the projects are a plain list.
 import { getImage, Image } from "astro:assets";
 import { ui, type Lang } from "../data/content";
-import { avenueFiles, signs } from "../data/signs";
+import { films } from "../data/films";
+import { signs } from "../data/signs";
 
 const { lang } = Astro.props as { lang: Lang };
-const t = ui[lang], tr = lang === "tr";
+const t = ui[lang];
 const sharp = async (src: ImageMetadata) => (await getImage({ src, width: 1024, format: "webp", quality: 80 })).src;
-const data = {
-  signs: await Promise.all(signs.map(async (s) => ({ key: s.key, name: s.project.name, tone: s.tone, cover: await sharp(s.cover), inside: await sharp(s.inside) }))),
-  files: avenueFiles,
-  words: { name: "Baha Yenici", role: tr ? "Mobil ve full-stack geliştirici" : "Mobile and full-stack developer" },
-};
+const data = { keys: signs.map((s) => s.key), pictures: await Promise.all(signs.map((s) => sharp(s.inside))), wide: films.streetWide, tall: films.streetTall };
 ---
 
 <canvas class="avenue" aria-hidden="true" data-scene={JSON.stringify(data)}></canvas>
@@ -43,38 +40,39 @@ const data = {
 </section>
 
 <script>
+  import { createFilm } from "../scripts/film";
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  const start = async () => {
-    try {
-      const { createAvenue } = await import("../scripts/avenue");
-      const { signs, files, words } = JSON.parse(canvas.dataset.scene!);
-      await document.fonts.ready;
-      const show = (corners: { x: number; y: number }[] | null, i: number) => {
-        cards.forEach((c, k) => c.classList.toggle("here", Boolean(corners) && k === i));
-        const link = corners && cards[i].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
-        if (link) { hit.href = link.href; hit.style.clipPath = `polygon(${corners.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
-      };
-      const street = createAvenue(canvas, still, signs, files, words, show);
-      root.classList.add("city"); // makes room for the drive, so measure afterwards
-      const measure = () => {
-        const first = items[0].getBoundingClientRect(), step = first.height;
-        street.stage({ top: first.bottom + scrollY - innerHeight - step * 0.4, step, count: items.length, bottom: Math.max(1, root.scrollHeight - innerHeight) }); street.drive(scrollY);
-      };
-      let wide = innerWidth;
-      addEventListener("scroll", () => street.drive(scrollY), { passive: true });
-      addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; street.resize(); measure(); } });
-      new ResizeObserver(measure).observe(document.body); measure();
-      if (location.search.includes("test")) Object.assign(window, { street });
-    } catch (e) { console.warn(e); root.classList.remove("city"); }
+  const { keys, pictures, wide, tall } = JSON.parse(canvas.dataset.scene!), end = keys.length;
+  let top = 0, step = 1, bottom = 1, here = -2;
+  /** -1 is the opening, then one whole number per screen, then the tower at the end of the street. */
+  const moment = (y: number) => (y < top ? y / Math.max(1, top) - 1 : y < top + step * (end - 1) ? (y - top) / step : end - 1 + (y - top - step * (end - 1)) / Math.max(1, bottom - top - step * (end - 1)));
+  const show = (u: number) => {
+    const near = Math.round(u), k = Math.abs(u - near) < 0.2 && near >= 0 && near < end ? near : -1;
+    if (k === here) return; here = k;
+    cards.forEach((c, i) => c.classList.toggle("here", i === k));
+    const corners = k < 0 ? null : film.corners(k), link = corners && cards[k].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
+    if (link) { hit.href = link.href; hit.style.clipPath = `polygon(${corners!.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
   };
-  start();
+  const film = createFilm({ canvas, wide, tall, keys, pictures, first: -1, still, onDraw: show });
+  root.classList.add("city"); // makes room for the drive, so measure afterwards
+  const drive = () => film.to(Math.min(end, Math.max(-1, moment(scrollY))));
+  const measure = () => { const first = items[0].getBoundingClientRect(); step = first.height; top = first.bottom + scrollY - innerHeight - step * 0.4; bottom = Math.max(1, root.scrollHeight - innerHeight); drive(); };
+  let width = innerWidth;
+  addEventListener("scroll", drive, { passive: true });
+  addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; film.resize(); measure(); } });
+  new ResizeObserver(measure).observe(document.body); measure(); film.jump(Math.max(-1, moment(scrollY)));
+  if (location.search.includes("test")) Object.assign(window, { film, moment });
 </script>
 
+<style is:global>
+  .pane { position: fixed; z-index: -1; left: 0; top: 0; width: 1024px; height: 500px; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+  .pane.on { opacity: 1; }
+</style>
 <style>
   .avenue { position: fixed; inset: 0; z-index: -1; width: 100%; height: 100lvh; pointer-events: none; opacity: 0; transition: opacity 0.9s; }
-  :global(.city) .avenue { opacity: 1; }
+  .avenue:global(.ready) { opacity: 1; }
   .hit { position: fixed; inset: 0; z-index: 1; display: none; }
   .hit.on { display: block; }
   ol { list-style: none; padding: 0; }

@@ -110,6 +110,6 @@ h3 { font-size: 18px; line-height: 1.4; }
 .city .intro { position: relative; isolation: isolate; }
 .city .intro::before { content: ""; position: absolute; z-index: -1; inset: 0 -4% 12%; background: radial-gradient(closest-side, rgb(7 5 18 / 0.8), rgb(7 5 18 / 0.62) 60%, transparent); }
 .city #github { margin-top: 60vh; }
-.city body { padding-bottom: 100svh; }
+.city body { padding-bottom: 100svh; overflow-x: clip; }
 .city { --sheet: rgb(8 7 18 / 0.86); --gap: 34vh; }
 @media (max-width: 700px) { .city .intro::before { inset: 4% -4% 14%; background: linear-gradient(transparent, rgb(7 5 18 / 0.8) 14% 84%, transparent); } }

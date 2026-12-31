@@ -1,12 +1,12 @@
 import type { ImageMetadata } from "astro";
-import plan from "./tower.json";
 import { projects, type Lang } from "./content";
 
 type Text = Record<Lang, string>;
 const insides = import.meta.glob<{ default: ImageMetadata }>("../assets/inside/*.webp", { eager: true });
 const icons = import.meta.glob<{ default: ImageMetadata }>("../assets/apps/*.png", { eager: true });
 
-const window = (key: string) => plan.boxes[key as keyof typeof plan.boxes];
+/** Floors and glass as built in scenes/tower.py: eight, eleven and twelve storeys on top of a hall. */
+const FLOOR: Record<string, number> = { ajans: 2, "almost-abroad": 3, skyridge: 5, "grandmas-couch": 6, "5x5x5": 7, birakgez: 10, party: 12, knowmyboo: 15, pinperson: 17, aerhold: 19, cyprusgo: 22, zeytin: 28 };
 
 /** Links and buttons come from `projects`; only the short line and the icon live here. */
 const app = (name: string, icon: string, tr: string, en: string) => {
@@ -16,15 +16,14 @@ const app = (name: string, icon: string, tr: string, en: string) => {
     name,
     icon: icons[`../assets/apps/${icon}.png`].default,
     key: icon,
-    /** What its window shows: a cover, then the app itself. */
-    cover: insides[`../assets/inside/${icon}-cover.webp`]?.default ?? project.image,
+    /** The app itself, shown after the poster. */
     inside: insides[`../assets/inside/${icon}.webp`].default,
-    /** Glass in m², as drawn in tower.json. */
-    glass: Math.round((window(icon).w - 0.6) * ((window(icon).w - 0.7) / 2.048 + 0.1)),
-    floor: Math.round(window(icon).y / 4) + 1,
+    /** Glass in m². */
+    glass: icon === "zeytin" || icon === "cyprusgo" ? 346 : 150,
+    floor: FLOOR[icon],
     text: { tr, en } as Text,
     tech: project.tech,
-    url: (project.live?.url ?? project.code)!,
+    url: project.live?.url ?? project.code,
     live: Boolean(project.live),
     label: project.live?.label ?? ({ tr: "GitHub", en: "GitHub" } as Text),
   };
@@ -34,6 +33,7 @@ const app = (name: string, icon: string, tr: string, en: string) => {
 const apps = [
   app("Zeytin", "zeytin", "Günün sonunda kalan yemekler, indirimli sürpriz paketlerde. İzmir'de.", "End-of-day food in discounted surprise bags. In Izmir."),
   app("CyprusGO", "cyprusgo", "Kıbrıs'ın otobüsleri, servisleri ve taksileri tek haritada. Çevrimdışı da çalışır.", "Buses, shuttles and taxis in Cyprus on one map. Works offline too."),
+  app("Aerhold", "aerhold", "Uçan adalarda, 8 kişiye kadar internetten üs savunma oyunu. Yapım aşamasında.", "Online base defence on floating islands for up to 8 players. In development."),
   app("Pin Person", "pinperson", "Ünlünün yüzünü gör, doğduğu yeri haritada işaretle. Tek başına ya da düelloda.", "See a famous face, pin where they were born. Alone or in duels."),
   app("Know My BOO!", "knowmyboo", "Çiftler için iki telefonla oynanan test. 12 dilde, uçtan uca şifreli.", "A quiz for couples on two phones. 12 languages, end-to-end encrypted."),
   app("23.59 PARTY", "party", "Tarayıcıda yılbaşı partisi: arkadaşlarınla 15 tane 3D oyun.", "A New Year party in the browser: 15 3D games with your friends."),

@@ -7,11 +7,9 @@ import "@fontsource/chakra-petch/latin-700.css";
 import "@fontsource/chakra-petch/latin-ext-700.css";
 import CopyEmail from "./CopyEmail.astro";
 import Layout from "../layouts/Layout.astro";
-import { towerFiles } from "../data/files";
+import { films } from "../data/films";
 import { links, type Lang } from "../data/content";
 import { flats } from "../data/apps";
-import beetle from "../assets/models/beetle.glb?url";
-import beetleSkin from "../assets/models/beetle.webp";
 import stork from "../assets/models/stork.glb?url";
 
 const { lang } = Astro.props as { lang: Lang };
@@ -19,29 +17,23 @@ const tr = lang === "tr";
 const all = flats.toReversed();
 /** Put one track in assets/music and the button appears. */
 const music = Object.values(import.meta.glob<string>("../assets/music/*.m4a", { eager: true, query: "?url", import: "default" }))[0];
-const title = tr ? "App Artman: 11 apps, one building – Baha Yenici" : "App Artment: 11 apps, one building – Baha Yenici";
+const count = all.length;
+const title = `Appartman: ${count} apps, one building – Baha Yenici`;
 const description = tr
-  ? `Baha Yenici'nin ${all.length} uygulaması ve oyunu tek binada, her biri kendi camının arkasında: Zeytin, CyprusGO, Pin Person, Know My BOO! ve diğerleri.`
-  : `${all.length} apps and games by Baha Yenici in one building, each behind its own glass: Zeytin, CyprusGO, Pin Person, Know My BOO! and more.`;
+  ? `Baha Yenici'nin ${count} uygulaması ve oyunu tek binada, her biri kendi katında: Zeytin, CyprusGO, Aerhold, Pin Person ve diğerleri.`
+  : `${count} apps and games by Baha Yenici in one building, each on its own floor: Zeytin, CyprusGO, Aerhold, Pin Person and more.`;
 
 const skins: Record<string, string> = {};
 for (const [path, file] of Object.entries(import.meta.glob<{ default: ImageMetadata }>("../assets/models/stork*.webp", { eager: true }))) skins[path.at(-6)!] = file.default.src;
 const sharp = async (src: ImageMetadata) => (await getImage({ src, width: 1024, format: "webp", quality: 80 })).src;
-const name = tr ? ["App", "Artman"] : ["App", "Artment"];
-const city = {
-  files: towerFiles, name: name.join(" ").toUpperCase(), bird: { model: stork, skins }, car: { model: beetle, skin: beetleSkin.src },
-  flats: await Promise.all(flats.map(async (f) => ({ key: f.key, cover: await sharp(f.cover), inside: await sharp(f.inside) }))),
-};
+const city = { bird: { model: stork, skins }, keys: flats.map((f) => f.key), pictures: await Promise.all(flats.map((f) => sharp(f.inside))), wide: films.towerWide, tall: films.towerTall };
 const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass} m² cam` : `Floor ${f.floor}, ${f.glass} m² of glass`);
 ---
 
 <Layout lang={lang} title={title} description={description} path={tr ? "/appartman/" : "/appartment/"} alternates={{ en: "/appartment/", tr: "/appartman/" }}>
   <canvas class="city" aria-hidden="true"></canvas>
-  <img class="arrival" alt="" aria-hidden="true" hidden />
-  <script is:inline>
-    // Coming in by car: the last picture of the drive stays until the building itself is ready.
-    try { const last = sessionStorage.getItem("arrival"); sessionStorage.removeItem("arrival"); if (last && location.hash === "#ucus") { const i = document.querySelector(".arrival"); i.src = last; i.hidden = false; document.documentElement.classList.add("arriving"); } } catch {}
-  </script>
+  <canvas class="bird" aria-hidden="true"></canvas>
+  <a class="hit" aria-hidden="true" tabindex="-1"></a>
   <nav class="bar">
     <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
     <span>
@@ -52,8 +44,8 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   <button type="button" class="play small" data-go={tr ? "Uçur" : "Fly"} data-stop={tr ? "Durdur" : "Stop"}></button>
   <main class="street">
     <section class="start" id="kapi">
-      <p class="name"><b>{name[0]}</b> {name[1]}</p>
-      <h1 lang="en">11 apps,<br />one building</h1>
+      <p class="name">Appartman</p>
+      <h1 lang="en">{count} apps,<br />one building</h1>
       <p class="lead">{tr ? "Baha Yenici'nin uygulamaları ve oyunları" : "Apps and games by Baha Yenici"}</p>
       <button type="button" class="play big">{tr ? "Leyleği uçur" : "Fly the stork"}</button>
       <p class="or">{tr ? "ya da kaydır" : "or scroll"}</p>
@@ -68,15 +60,15 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
               <p class="address">{address(f)}</p>
               <p>{f.text[lang]}</p>
               <p class="tech">{f.tech}</p>
-              <a class="go" href={f.url}>{f.label[lang]}<span class="hidden"> {f.name}</span></a>
+              {f.url && <a class="go" href={f.url}>{f.label[lang]}<span class="hidden"> {f.name}</span></a>}
             </div>
           </article>
         </li>
       ))}
     </ol>
     <section class="end" id="mahalle">
-      <h2 lang="en">11 apps, one building</h2>
-      <ul class="live">{all.map((f) => <li><a href={f.url}>{f.name}</a></li>)}</ul>
+      <h2 lang="en">{count} apps, one building</h2>
+      <ul class="live">{all.map((f) => <li><a href={f.url ?? `#daire-${flats.indexOf(f) + 1}`}>{f.name}</a></li>)}</ul>
       <p class="contact-links">
         <CopyEmail lang={lang} label={tr ? "E-postamı kopyala" : "Copy my email"} />
         <a href={links.linkedin}>LinkedIn</a>
@@ -92,44 +84,46 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
 </Layout>
 
 <script>
-  import { createCity } from "../scripts/city";
+  import { createFilm } from "../scripts/film";
   import { createMusic } from "../scripts/music";
 
   const player = document.querySelector<HTMLButtonElement>(".music"), music = player && createMusic(player);
 
-  const canvas = document.querySelector<HTMLCanvasElement>(".city")!;
+  const canvas = document.querySelector<HTMLCanvasElement>(".city")!, sky = document.querySelector<HTMLCanvasElement>(".bird")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!;
   const items = [...document.querySelectorAll<HTMLElement>(".street ol > li")], tabs = [...document.querySelectorAll<HTMLElement>(".dock a")];
-  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let city: ReturnType<typeof createCity> | undefined;
-  try {
-    city = createCity({ canvas, still, onReady: () => document.documentElement.classList.add("seen"), ...JSON.parse(document.getElementById("city-data")!.textContent!) });
-  } catch (e) { if (location.hostname === "localhost") console.error(e); } // Without WebGL the page stays a plain list.
-
-  if (city) {
-    const town = city, root = document.documentElement;
-    root.classList.add("fly");
-    if (import.meta.env.DEV || location.hostname === "localhost") Object.assign(window, { town });
-    let step = 1, now = -2;
-    const where = () => scrollY / step;
-    const update = () => {
-      const u = where(), near = Math.round(u), k = Math.abs(u - near) < 0.34 ? near : -1;
-      still ? town.jump(near) : town.fly(u);
-      root.classList.toggle("away", u > 0.3);
-      if (k === now) return;
-      now = k;
-      items.forEach((li, i) => li.classList.toggle("on", i + 1 === k));
-      tabs.forEach((a, i) => (i + 1 === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches, root = document.documentElement;
+  const { keys, pictures, wide: broad, tall, bird } = JSON.parse(document.getElementById("city-data")!.textContent!), count = items.length;
+  root.classList.add("fly");
+  let step = 1, now = -2, stork: ReturnType<typeof import("../scripts/stork").createStork> | undefined;
+  const film = createFilm({ canvas, wide: broad, tall, keys, pictures, first: 0, still, onDraw: (u) => { stork?.to(u); show(u); }, onReady: () => { root.classList.add("seen"); stork?.resize(); } });
+  film.screens((u) => u - 1);
+  const where = () => scrollY / step;
+  // The card and the link on the screen belong to the flat in front of the camera.
+  function show(u: number) {
+    const near = Math.round(u), k = Math.abs(u - near) < 0.2 ? near : -1;
+    if (k === now) return; now = k;
+    items.forEach((li, i) => li.classList.toggle("on", i + 1 === k));
+    tabs.forEach((a, i) => (i + 1 === k ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current")));
+    const corners = k > 0 && k <= count ? film.corners(k - 1) : null, link = corners && items[k - 1].querySelector<HTMLAnchorElement>(".go"); hit.classList.toggle("on", Boolean(link));
+    if (link) { hit.href = link.href; hit.style.clipPath = `polygon(${corners!.map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
+  }
+  const update = () => { const u = Math.min(count + 1, Math.max(0, where())); film.to(u); root.classList.toggle("away", u > 0.3); };
+  const measure = () => { step = items[0].offsetHeight; now = -2; film.resize(); stork?.resize(); update(); };
+  measure(); film.jump(Math.min(count + 1, where()));
+  // Where the stork sits at each stop: beside the building, then on the corner of each screen.
+  import("../scripts/stork").then(({ createStork }) => {
+    const perch = (i: number) => {
+      const W = canvas.clientWidth, H = canvas.clientHeight, side = i % 2 ? 1 : -1, unit = H / (W > H ? 8 : 11), c = i > 0 && i <= count ? film.corners(i - 1) : null;
+      if (!c) return { x: W * (W > H ? 0.52 : 0.8), y: H * (W > H ? 0.42 : 0.5), size: unit * 0.9, side: 1 };
+      const p = side > 0 ? c[1] : c[0]; return { x: Math.min(W - unit * 0.7, Math.max(unit * 0.7, p.x - side * unit * 0.3)), y: p.y - unit * 0.18, size: unit, side: -side };
     };
-    const measure = () => { step = items[0].offsetHeight; town.resize(); update(); };
-    town.start(); measure(); town.jump(where());
+    stork = createStork(sky, bird.model, bird.skins, still, perch); stork.jump(film.info().u);
+  }).catch(() => {}); // without WebGL there is simply no stork
+  if (location.search.includes("test")) Object.assign(window, { film });
+  {
     addEventListener("scroll", update, { passive: true });
     let wide = innerWidth;
     addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; measure(); } });
-    addEventListener("pointermove", (e) => { if (e.pointerType === "mouse") town.point(e.clientX, e.clientY); }, { passive: true });
-    document.querySelector(".street")!.addEventListener("click", (e) => {
-      const m = e as MouseEvent;
-      if (!(m.target as Element).closest("a, button, .card")) town.knock(m.clientX, m.clientY);
-    });
     // Play: glides from one lit window to the next and rests at each, until the visitor takes over.
     const last = items.length + 1, FLY = 2600, REST = 6200;
     let trip = 0;
@@ -150,16 +144,13 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
     document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => { if (trip) stop(); else { play(); music?.begin(); } }));
     for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, (e) => { if (trip && !(e.target as Element).closest?.(".play")) stop(); }, { passive: true });
     document.querySelector(".dock")!.addEventListener("click", stop);
-    // Coming in by car from the portfolio: the flight starts by itself.
-    if (location.hash === "#ucus") {
-      history.replaceState(null, "", location.pathname);
-      if (!still) { const wait = setInterval(() => { if (canvas.classList.contains("ready")) { clearInterval(wait); setTimeout(() => { if (scrollY < 40 && !trip) { play(); music?.begin(); } }, 1100); } }, 100); }
-    }
-    document.addEventListener("visibilitychange", () => town.pause(document.hidden));
+    document.addEventListener("visibilitychange", () => stork?.pause(document.hidden));
   }
 </script>
 
 <style is:global>
+  .pane { position: fixed; z-index: -1; left: 0; top: 0; width: 1024px; height: 500px; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+  .pane.on { opacity: 1; }
   body:has(.city) { padding: 0; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
 </style>
 <style>
@@ -167,9 +158,10 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   :global(html:has(.city)) { background: linear-gradient(#0d1a45, #26305f 45%, #5f466b 72%, #1b1a2b 74%) fixed; }
   .city { position: fixed; inset: 0; z-index: -1; display: none; width: 100%; height: 100lvh; opacity: 0; transition: opacity 0.8s; }
   .city.ready { opacity: 1; }
-  .arrival { position: fixed; inset: 0; z-index: -2; width: 100%; height: 100lvh; object-fit: cover; }
-  :global(.arriving) .start { animation: rise 0.9s 0.25s both; }
-  @keyframes rise { from { opacity: 0; transform: translateY(16px); } }
+  .bird { position: fixed; inset: 0; z-index: 1; display: none; width: 100%; height: 100lvh; pointer-events: none; }
+  :global(.fly.seen) .bird { display: block; }
+  .hit { position: fixed; inset: 0; z-index: 1; display: none; height: 100lvh; }
+  .hit.on { display: block; }
   :global(.fly) .city { display: block; }
   .bar { position: absolute; z-index: 2; inset: 0 0 auto; display: flex; justify-content: space-between; }
   .bar a, .music { padding: 14px 18px; text-decoration: none; text-shadow: 0 1px 6px #000; }
@@ -184,10 +176,12 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   section { margin: 0; border: 0; background: none; }
   ol { list-style: none; margin: 0; padding: 0; }
   h1 { margin: 0 0 14px; font-size: clamp(44px, 7.6vw, 104px); font-weight: 700; line-height: 0.96; letter-spacing: -0.025em; text-wrap: balance; }
-  .name { margin: 0 0 12px; font-size: 22px; font-weight: 700; } .name b { color: #7fd0ff; }
+  .name { margin: 0 0 12px; font-size: 24px; font-weight: 700; color: #ffd08a; }
   h2 { padding: 0; border: 0; font-weight: 700; }
   .start, .end { display: flex; flex-direction: column; align-items: center; padding: 104px 16px 0; text-align: center; font-size: 19px; text-shadow: 0 2px 14px #000, 0 0 40px #05071a; }
   .end { padding-top: 112px; }
+  .start::before { content: ""; position: absolute; z-index: -1; left: 0; top: 0; width: min(900px, 62vw); height: 100lvh; background: linear-gradient(90deg, rgb(8 6 26 / 0.7), rgb(8 6 26 / 0.45) 55%, transparent); }
+  @media (max-aspect-ratio: 21/20) { .start::before { display: none; } }
   .end h2 { font-size: clamp(34px, 7vw, 56px); line-height: 1.05; margin-bottom: 6px; }
   .live { display: flex; flex-wrap: wrap; justify-content: center; gap: 2px 16px; max-width: min(1000px, 100%); margin: 0; padding: 0; list-style: none; }
   .live li { padding: 0; }
@@ -215,7 +209,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   .go { display: inline-block; padding: 2px 0; font-weight: 700; color: #ffd9a0; text-decoration: underline; }
   .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   .dock { display: none; }
-  /* Plain list, used when the 3D street cannot start. */
+  /* Plain list, used when the film cannot start. */
   li { padding: 8px 16px; }
   :global(html:not(.fly)) .end { padding-bottom: 64px; }
 
@@ -227,7 +221,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   :global(.fly) ol > li.on .card { opacity: 1; visibility: visible; transform: none; }
   :global(.fly) .dock { position: fixed; z-index: 2; inset: auto 0 0; display: flex; justify-content: center; padding: 6px 4px calc(8px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, rgb(4 5 16 / 0.85) 40%); }
   .dock a { flex: 0 1 48px; display: grid; place-items: center; height: 46px; opacity: 0.6; transition: opacity 0.2s, transform 0.2s; }
-  .dock img { width: 28px; height: 28px; border-radius: 7px; }
+  .dock img { width: min(28px, 7.2vw); height: auto; border-radius: 7px; }
   .dock a:hover, .dock a[aria-current] { opacity: 1; }
   .dock a[aria-current] { transform: translateY(-3px) scale(1.18); }
   @media (max-width: 899px) { :global(.fly) .credit { bottom: calc(58px + env(safe-area-inset-bottom)); } :global(.fly) .card { bottom: calc(76px + env(safe-area-inset-bottom)); } }
@@ -244,5 +238,5 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   }
   @media (prefers-reduced-motion: reduce) { :global(.fly.seen) .card, .dock a { transition: none; } }
   /* Narrow screens: the flight button moves below the bar, clear of the music button. */
-  @media (max-width: 480px) { .play.small { top: calc(58px + env(safe-area-inset-top)); } }
+  @media (max-width: 480px) { .or { display: none; } .play.small { top: calc(58px + env(safe-area-inset-top)); } }
 </style>
