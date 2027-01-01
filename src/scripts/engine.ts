@@ -53,12 +53,13 @@ export function voice(ctx: BaseAudioContext) {
 export function small(ctx: BaseAudioContext, to: AudioNode) {
   const cut = ctx.createBiquadFilter(), lift = ctx.createBiquadFilter(), body = ctx.createBiquadFilter(), loud = ctx.createGain(), round = ctx.createWaveShaper(), soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 1500; soft.Q.value = 0.5;
   cut.type = "highpass"; cut.frequency.value = 130; lift.type = "highshelf"; lift.frequency.value = 480; lift.gain.value = 8; body.type = "peaking"; body.frequency.value = 620; body.Q.value = 0.8; body.gain.value = 7; loud.gain.value = 2.1;
-  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.22); cut.connect(lift).connect(body).connect(loud).connect(round).connect(soft).connect(to); return cut;
+  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.11); cut.connect(lift).connect(body).connect(loud).connect(round).connect(soft).connect(to); return cut;
 }
 
 export function createEngine(button: HTMLButtonElement) {
   const phone = matchMedia("(hover: none) and (pointer: coarse)").matches, OPEN = phone ? 1250 : 560, MOST = phone ? CALM : TOP, EASY = phone ? 0.25 : 1; let ran = false;
   let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, disc: AudioBufferSourceNode, wind: GainNode, hiss: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9, foot = false, blip = 0, timer = 0, loud = 0;
+  let skipping = false, skipped = 0; addEventListener("scroll", () => { if (skipping) skipped = performance.now(); }, { passive: true }); for (const n of ["wheel", "touchmove", "keydown", "pointerdown"]) addEventListener(n, () => { skipping = false; }, { passive: true });
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
   const show = () => { const live = on && ctx?.state === "running"; button.setAttribute("aria-pressed", String(live)); button.title = live ? button.dataset.on! : button.dataset.off!; document.documentElement.classList.toggle("sounding", live); };
   const HANDS = ["pointerup", "touchend", "keydown", "click"];
@@ -72,7 +73,7 @@ export function createEngine(button: HTMLButtonElement) {
       try { const s = (navigator as { audioSession?: { type: string } }).audioSession; if (s) s.type = "playback"; } catch {}
       ctx = new AudioContext(); const out = phone ? small(ctx, ctx.destination) : ctx.destination; gain = ctx.createGain(); gain.gain.value = 0; gain.connect(out); pipe = exhaust(ctx, gain); source = ctx.createBufferSource(); source.buffer = strokes(ctx); source.loop = true; source.playbackRate.value = IDLE / 30 / FIRE; source.connect(pipe.into); source.start();
       fan = ctx.createOscillator(); fan.type = "triangle"; fan.frequency.value = 200; whir = ctx.createGain(); whir.gain.value = 0; fan.connect(whir).connect(gain); fan.start();
-      wind = ctx.createGain(); wind.gain.value = 0; disc = ctx.createBufferSource(); disc.buffer = record(ctx); disc.loop = true; disc.connect(wind).connect(hiss = ctx.createGain()).connect(ctx.destination); hiss.gain.value = phone ? 0.45 : 1; disc.start(); aah = voice(ctx); ctx.onstatechange = settle; }
+      wind = ctx.createGain(); wind.gain.value = 0; disc = ctx.createBufferSource(); disc.buffer = record(ctx); disc.loop = true; disc.connect(wind).connect(hiss = ctx.createGain()).connect(ctx.destination); hiss.gain.value = phone ? 0.225 : 1; disc.start(); aah = voice(ctx); ctx.onstatechange = settle; }
     if (!document.hidden) ctx!.resume().then(settle, settle); show();
   };
   const hand = (e: Event) => {
@@ -95,15 +96,15 @@ export function createEngine(button: HTMLButtonElement) {
   };
   button.hidden = false; show();
   return {
-    /** From the button in the opening. */
-    start() { on = true; try { localStorage.setItem(KEY, "on"); } catch {} wake(); },
+    /** A jump to a section from the menu: the car hurries there without a sound and only idles, until somebody drives on. */
+    skip() { skipping = true; calm = 0; skipped = performance.now(); },
     /** Metres a second, negative when going back. A standing car idles. */
     drive(speed: number, dt: number) {
-      if (!ctx || ctx.state !== "running") return; loud = speed; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, held = now - soft < 1.6, back = speed < -0.6, hush = now < busy ? 0.15 : 1;
+      if (!ctx || ctx.state !== "running") return; loud = speed; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const mute = skipping && (calm < 0.25 || performance.now() - skipped < 600); const quiet = calm > 0.35, held = now - soft < 1.6, back = speed < -0.6, hush = mute ? 0 : now < busy ? 0.15 : 1;
       const want = back ? 0 : Math.min(120, v); pace += (want - pace) * (1 - Math.exp(-dt / (held && v > 0.6 ? 1.2 : 0.1))); if (pace < 0.15) pace = 0;
       const turns = Math.max(revs(pace, MOST), IDLE + (MOST - IDLE) * 0.92 * blip), high = (turns - IDLE) / (MOST - IDLE), load = Math.min(1, Math.max(foot ? 1 : 0, held ? 0 : (want - pace) / 4));
       source.playbackRate.setTargetAtTime(turns / 30 / FIRE, now, 0.05); pipe.cover.frequency.setTargetAtTime(OPEN + (high * 1500 + load * 700) * EASY, now, 0.1);
-      gain.gain.setTargetAtTime((back && !blip && !held ? 0.05 : 0.22 + (high * 0.07 + load * 0.05) * (phone ? -0.3 : 1)) * hush, now, 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022 * (phone ? 0 : 1), now, 0.15);
+      gain.gain.setTargetAtTime((back && !blip && !held ? 0.05 : 0.22 + (high * 0.07 + load * 0.05) * (phone ? -0.3 : 1)) * hush, now, mute ? 0.03 : 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022 * (phone ? 0 : 1), now, 0.15);
       wind.gain.setTargetAtTime(!quiet && back && !held ? (0.24 + Math.min(1, v / 45) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 45) * 1.7, now, 0.1); // a record that stops drops in pitch
     },
     /** The bar opens and closes without a sound of its own: no scratch and no sudden revs, the engine simply runs on. */
@@ -117,7 +118,7 @@ export function createEngine(button: HTMLButtonElement) {
     /** How far the page has just moved. Two quick changes of direction in a row are a scratch. */
     scroll(by: number) {
       const at = performance.now() / 1000, d = Math.sign(by), pace = Math.abs(by) / Math.max(0.008, at - moved); moved = at; if (!d || Math.abs(by) < 3) return;
-      if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && ctx?.state === "running" && ctx.currentTime - soft > 1.6) stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
+      if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && !skipping && ctx?.state === "running" && ctx.currentTime - soft > 1.6) stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
     },
     get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, turns: ctx ? Math.round(source.playbackRate.value * FIRE * 30) : 0, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
   };
