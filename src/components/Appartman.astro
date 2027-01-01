@@ -31,6 +31,8 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
 ---
 
 <Layout lang={lang} title={title} description={description} path={tr ? "/appartman/" : "/appartment/"} alternates={{ en: "/appartment/", tr: "/appartman/" }}>
+  <script is:inline>document.documentElement.classList.add("loading"); setTimeout(function () { document.documentElement.classList.remove("loading"); }, 15000); // Nothing but the loading sign until the building stands.</script>
+  <p class="loader" role="status"><span class="hidden">{tr ? "Yükleniyor" : "Loading"}</span></p>
   <canvas class="city" aria-hidden="true"></canvas>
   <canvas class="bird" aria-hidden="true"></canvas>
   <a class="hit" aria-hidden="true" tabindex="-1"></a>
@@ -94,7 +96,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   const { keys, pictures, wide: broad, tall, bird } = JSON.parse(document.getElementById("city-data")!.textContent!), count = items.length;
   root.classList.add("fly");
   let step = 1, now = -2, stork: ReturnType<typeof import("../scripts/stork").createStork> | undefined;
-  const film = createFilm({ canvas, wide: broad, tall, keys, pictures, first: 0, still, onDraw: (u) => { stork?.to(u); show(u); }, onReady: () => { root.classList.add("seen"); stork?.resize(); } });
+  const film = createFilm({ canvas, wide: broad, tall, keys, pictures, first: 0, still, onDraw: (u) => { stork?.to(u); show(u); }, onReady: () => { root.classList.add("seen"); root.classList.remove("loading"); stork?.resize(); } });
   film.screens((u) => u - 1);
   const where = () => scrollY / step;
   // The card and the link on the screen belong to the flat in front of the camera.
@@ -149,7 +151,15 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
 </script>
 
 <style is:global>
-  .pane { position: fixed; z-index: -1; left: 0; top: 0; width: 1024px; height: 500px; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
+  .loader { position: fixed; z-index: 9; inset: 0; display: none; place-items: center; margin: 0; }
+  .loader::after { content: ""; width: 42px; height: 42px; border: 3px solid rgb(255 217 160 / 0.22); border-top-color: #ffd9a0; border-radius: 50%; animation: turn 0.9s linear infinite; }
+  @keyframes turn { to { transform: rotate(1turn); } }
+  @keyframes breathe { 50% { opacity: 0.35; } }
+  .loading .loader { display: grid; }
+  html.loading:has(.city) { overflow: hidden; background: #080a20; }
+  .loading body > :not(.loader) { visibility: hidden !important; }
+  @media (prefers-reduced-motion: reduce) { .loader::after { border-color: #ffd9a0; animation: breathe 2s ease-in-out infinite; } }
+ .pane { position: fixed; z-index: -1; left: 0; top: 0; width: 1024px; height: 500px; max-width: none; transform-origin: 0 0; opacity: 0; transition: opacity 0.7s; pointer-events: none; }
   .pane.on { opacity: 1; }
   body:has(.city) { padding: 0; font-family: "Chakra Petch", "Inter", system-ui, sans-serif; font-weight: 500; }
 </style>

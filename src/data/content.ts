@@ -259,11 +259,11 @@ export const projects: Project[] = [
 export const repos: { name: string; year: number; url: string; tech: string; text: Text; demo?: string }[] = [
   {
     name: "app-artman", year: 2027, demo: "/app-artman/", url: "https://github.com/yenicibaha/app-artman", tech: "Astro, three.js",
-    text: { en: "An open source link page for people who ship apps. Every app gets a flat in one of nine buildings.", tr: "Uygulama yapanlar için açık kaynak link sayfası. Her uygulama, dokuz binadan birinde bir daireye yerleşiyor." },
+    text: { en: "An open source link page for any profession. Everything you made gets a flat in one of nine buildings.", tr: "Her meslek için açık kaynak link sayfası. Yaptığın her iş, dokuz binadan birinde bir daireye yerleşiyor." },
   },
   {
     name: "roadfolio", year: 2027, demo: "/roadfolio/", url: "https://github.com/yenicibaha/roadfolio", tech: "Astro, three.js",
-    text: { en: "An open source 3D portfolio template. Developers edit one file and drive through their own projects.", tr: "Açık kaynak 3D portfolyo şablonu. Yazılımcı tek dosyayı düzenliyor, kendi projelerinin arasından araba sürüyor." },
+    text: { en: "An open source 3D portfolio template for any profession. You edit one file and drive through your own work.", tr: "Her meslek için açık kaynak 3D portfolyo şablonu. Tek dosyayı düzenliyor, kendi işlerinin arasından araba sürüyorsun." },
   },
   {
     name: "BırakGez E2E Tests", year: 2026, url: "https://github.com/yenicibaha/birakgez-maestro", tech: "Maestro",
