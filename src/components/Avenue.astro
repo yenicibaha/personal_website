@@ -25,6 +25,8 @@ const data = {
 <a class="hit" aria-hidden="true" tabindex="-1"></a>
 <button class="tower" type="button" aria-hidden="true" tabindex="-1"></button>
 
+<button class="rewind" type="button" hidden><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M11 5v14L2 12zM21 5v14l-9-7z" fill="currentColor" /></svg>{t.rewind}</button>
+
 <section id="projects" class="drive">
   <h2>{t.projects}</h2>
   <ol>
@@ -52,10 +54,11 @@ const data = {
 
 <script>
   import { createEngine } from "../scripts/engine";
+  import { createSteer } from "../scripts/steer";
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches, data = JSON.parse(canvas.dataset.scene!), end = cards.length;
-  const tower = document.querySelector<HTMLButtonElement>(".tower")!; let typed = "", engine: ReturnType<typeof createEngine> | undefined;
+  const tower = document.querySelector<HTMLButtonElement>(".tower")!; const rewind = document.querySelector<HTMLButtonElement>(".rewind")!; let typed = "", engine: ReturnType<typeof createEngine> | undefined;
   tower.addEventListener("click", () => city?.celebrate());
   addEventListener("keydown", (e) => { typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === "baha") city?.celebrate(); });
   let marks: number[] = [], talk = 1, dark = false, here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
@@ -67,7 +70,7 @@ const data = {
     const near = Math.round(u), k = Math.abs(u - near) < 0.2 && near >= 0 && near < end ? near : -1;
     if (k !== here) { here = k; cards.forEach((c, i) => c.classList.toggle("here", i === k)); }
     const link = k >= 0 && cards[k].querySelector<HTMLAnchorElement>(".links a"); hit.classList.toggle("on", Boolean(link));
-    const last = u > end - 0.12; tower.classList.toggle("on", last); if (last && city) tower.style.clipPath = `polygon(${city.tower().map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`;
+    const last = u > end - 0.12; tower.classList.toggle("on", last); rewind.classList.toggle("on", last); if (last && city) tower.style.clipPath = `polygon(${city.tower().map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`;
     if (link && city) { if (hit.href !== link.href) hit.href = link.href; hit.style.clipPath = `polygon(${city.corners(k).map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
   };
   const tube = document.querySelector<HTMLElement>(".tube")!;
@@ -85,7 +88,12 @@ const data = {
       const { createAvenue } = await import("../scripts/avenue");
       root.classList.add("city"); // makes room for the drive, so measure afterwards
       city = await createAvenue({ canvas, still, onDraw: show, onDrive: (v, dt) => engine?.drive(v, dt), ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready"); engine = createEngine(document.querySelector<HTMLButtonElement>(".sound")!);
-      let width = innerWidth;
+      if (!still) {
+        // what one pixel of the page is worth on the road, measured on the spot
+        const limit = (y: number) => city!.limit(moment(y)) / Math.max(1e-6, (moment(y + 2) - moment(y - 2)) / 4), steer = createSteer({ gate: () => talk, end: () => root.scrollHeight - innerHeight, limit: (y) => Math.min(6000, limit(Math.min(y, root.scrollHeight - innerHeight - 3))) });
+        rewind.addEventListener("click", () => { city!.free(true); steer.glide(0, 8000, () => city!.free(false)); });
+      } else rewind.addEventListener("click", () => scrollTo({ top: 0, behavior: "instant" }));
+      rewind.hidden = false; let width = innerWidth;
       let from = scrollY; addEventListener("scroll", () => { bar(); city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });
       addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; city!.resize(); measure(); } });
       new ResizeObserver(measure).observe(document.body); if (location.search.includes("test")) Object.assign(window, { city, moment, engine });
@@ -99,6 +107,12 @@ const data = {
   .avenue:global(.ready) { opacity: 1; }
   .hit, .tower { position: fixed; inset: 0; z-index: 1; display: none; width: 100%; height: 100%; padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   .hit.on, .tower.on { display: block; }
+  .rewind { position: fixed; z-index: 3; left: 40%; bottom: clamp(20px, 5vh, 48px); display: flex; align-items: center; gap: 10px; padding: 14px 24px; border: 1px solid rgb(255 255 255 / 0.5); background: rgb(8 7 18 / 0.84); color: #fff; font: inherit; font-weight: 600; cursor: pointer; opacity: 0; visibility: hidden; transform: translate(-50%, 12px); transition: opacity 0.35s, transform 0.35s, visibility 0.35s; }
+  .rewind[hidden] { display: none; }
+  @media (max-width: 700px) { .rewind { left: calc(16px + 76px); } }
+  .rewind.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); }
+  .rewind:hover { background: #fff; color: #08070f; }
+  @media (prefers-reduced-motion: reduce) { .rewind { transition: none; } }
   ol { list-style: none; padding: 0; }
   article { padding: 20px var(--pad); border-bottom: 1px solid var(--line); }
   .poster { display: block; width: 100%; max-width: 480px; height: auto; margin-bottom: 14px; }

@@ -143,10 +143,12 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   const party = createParty(still); party.group.position.set(...second(0, 0, EMPIRE)); party.group.rotation.y = -Math.PI / 2; scene.add(party.group);
 
   // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
-  const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), v2 = new Vector3(), PER_FIRST = signs.length / 2, up = new Vector3(0, 1, 0);
-  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9;
+  const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), v2 = new Vector3(), PER_FIRST = signs.length / 2, TOP = 30, up = new Vector3(0, 1, 0);
+  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9, free = false;
   const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
   const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
+  /** The most a second, in steps of u: thirty metres on average. */
+  const limit = (u: number) => { const i = Math.floor(MathUtils.clamp(u, -1, count - 0.001)), a = i < 0 ? -92 : stop(i), b = i >= count - 1 ? finish() : stop(i + 1); return TOP / (b - a); };
   const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
   const put = (o: Vector3, s: number, off: number, y: number) => { const p = road(s, off); o.set(p.x, y, p.z); return p.turn; };
   function draw(dt: number) {
@@ -172,13 +174,15 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     return hold > 0.55 ? i : -1;
   }
   const pace = createPace(0.7, phone ? 1.5 : 1.35, Math.min(devicePixelRatio, 2), () => fit());
-  function fit() { const w = Math.round(width * pace.ratio), h = Math.round(height * pace.ratio); renderer.setSize(w, h, false); look.size(w, h); }
+  /** Every pixel of the display while the car stands in front of a screen, unless the device needs too long for that. */
+  let fine = false, able = true, slow = 0, stood = 0;
+  function fit() { const k = fine ? Math.max(pace.ratio, Math.min(devicePixelRatio, phone ? 2.5 : 2)) : pace.ratio, w = Math.round(width * k), h = Math.round(height * k); renderer.setSize(w, h, false); look.size(w, h); }
   let clock = 0, timer = 0;
   /** Pulls the car towards where the page is, gathering speed and slowing down like something with weight. */
-  function follow(dt: number) { if (still) { now = target; return; } const k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
+  function follow(dt: number) { if (still) { now = target; return; } const was = now, k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; const most = free ? 99 : limit(was) * Math.max(1.1, Math.abs(target - was) / 2.6); if (Math.abs(now - was) > most * dt) { now = was + Math.sign(now - was) * most * dt; speed = Math.sign(now - was) * most; } if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
   function frame(ms: number) {
     if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on; odd = !odd; if (idle && odd && !still) return; // standing still, half the frames are enough
-    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
+    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; stood = idle ? stood + 1 : 0; { const f = able && stood > 9; if (f !== fine) { fine = f; slow = 0; fit(); } else if (fine && stood > 14 && ms - clock < 200) { slow = slow * 0.9 + (ms - clock) * 0.1; if (stood > 50 && slow > 46) { able = false; } } } if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
     const at = draw(dt); if (at !== seen) { if (seen >= 0) big[seen].uniforms.turn.value = 0; seen = at; since = 0; }
     if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
   }
@@ -191,6 +195,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     corners(i: number) { const { face, w, h } = big[i]; face.updateMatrixWorld(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { v.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(face.matrixWorld).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }); },
     /** Where the Empire State Building stands on the page, and its surprise. */
     tower: () => [[-14, 4], [-14, 139], [-4, 165], [-2, 212], [2, 212], [4, 165], [14, 139], [14, 4]].map(([x, y]) => { v.set(...second(x, y, EMPIRE - 5)).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }),
+    limit, /** Lifts the speed limit, for winding back. */ free(yes: boolean) { free = yes; },
     celebrate() { party.start(); timer = 0; run(); },
     resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, party: party.on, held: [...held.keys()].join(" "), now, target, seen }),
   };
