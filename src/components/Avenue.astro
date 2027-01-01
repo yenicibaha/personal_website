@@ -95,6 +95,12 @@ const data = {
         const pedal = createPedal({ top: (y) => Math.min(1100, limit(Math.max(3, Math.min(y, root.scrollHeight - innerHeight - 3)))), onStart: () => steer.rest() });
         rewind.addEventListener("click", () => { pedal.stop(); city!.free(true); steer.glide(0, 8000, () => city!.free(false)); });
       } else rewind.addEventListener("click", () => scrollTo({ top: 0, behavior: "instant" }));
+      // G, or a finger on the car, revs the engine without moving the car.
+      const feet = new Set<string>(), foot = (who: string, down: boolean) => { down ? feet.add(who) : feet.delete(who); const on = feet.size > 0; engine!.rev(on); if (on) tremble(); };
+      let trembles = false; const tremble = () => { if (trembles || still) return; trembles = true; const go = () => { const k = engine!.blip; city!.shake(k > 0.01 ? k : 0); if (k > 0.01 || feet.size) requestAnimationFrame(go); else trembles = false; }; requestAnimationFrame(go); };
+      addEventListener("keydown", (e) => { if (e.code === "KeyG" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) foot("key", true); }); addEventListener("keyup", (e) => { if (e.code === "KeyG") foot("key", false); });
+      addEventListener("pointerdown", (e) => { if (!(e.target as Element).closest?.("a, button, article") && city!.onCar(e.clientX, e.clientY)) foot("hand", true); });
+      for (const n of ["pointerup", "pointercancel"]) addEventListener(n, () => { if (feet.has("hand")) setTimeout(() => foot("hand", false), 160); }); addEventListener("blur", () => { if (feet.size) { feet.clear(); engine!.rev(false); } });
       rewind.hidden = false; let width = innerWidth;
       let from = scrollY; addEventListener("scroll", () => { bar(); city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });
       addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; city!.resize(); measure(); } });

@@ -4,12 +4,13 @@ interface Options { /** Pixels a second at full speed, at a place on the page. *
 const KEYS: Record<string, number> = { w: 1, arrowup: 1, s: -1, arrowdown: -1 };
 
 export function createPedal({ top, onStart }: Options) {
+  // With both keys down the one pressed last counts, so that changing direction never stalls.
   const held = new Map<string, number>(); let speed = 0, at = 0, last = 0, alive = false;
   const end = () => document.documentElement.scrollHeight - innerHeight;
   function tick(now: number) {
     if (!alive) return; const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
     if (Math.abs(scrollY - at) > 3) at = scrollY; // somebody else moved the page
-    const way = Math.sign([...held.values()].reduce((a, b) => a + b, 0)), most = top(at), want = way * most, brakes = way * speed < 0;
+    const way = [...held.values()].at(-1) ?? 0, most = top(at), want = way * most, brakes = way * speed < 0;
     speed += (want - speed) * (1 - Math.exp(-dt / (brakes ? 0.16 : way ? 0.65 : 0.4))); speed = Math.max(-most, Math.min(most, speed));
     at = Math.max(0, Math.min(end(), at + speed * dt)); if ((at <= 0 && speed < 0) || (at >= end() && speed > 0)) speed = 0;
     window.scrollTo({ top: at, behavior: "instant" });

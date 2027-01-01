@@ -131,7 +131,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   scene.add(new HemisphereLight("#8f86d8", "#8a5a48", 1.1)); const key = new DirectionalLight("#fff", 1.6); scene.add(key, key.target);
 
   // ---- pictures for the big screens, at full size for the ones around the car. The rest wait in the shared picture.
-  const atlas = async () => { for (const [i, s] of files.covers.entries()) { const t = await fetchPicture(s[2]).catch(() => null); if (t) { ink.save(); ink.translate((i % 4) * 512, (Math.floor(i / 4) + 1) * 250); ink.scale(1, -1); ink.drawImage(t.image as ImageBitmap, 0, 0, 512, 250); ink.restore(); shared.needsUpdate = true; (t.image as ImageBitmap).close(); } } };
+  const atlas = async () => { for (const [i, s] of files.covers.entries()) { const t = await fetchPicture(s[2]).catch(() => null); if (t) { ink.save(); ink.translate((i % 4) * 512, (Math.floor(i / 4) + 1) * 250); ink.scale(1, -1); ink.drawImage(t.image as ImageBitmap, 0, 0, 512, 250); ink.restore(); (t.image as ImageBitmap).close(); } } shared.needsUpdate = true; };
   const held = new Map<string, Texture | null>(); let loading = false;
   const pictures = async () => {
     if (loading) return; loading = true;
@@ -147,7 +147,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
 
   // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
   const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), v2 = new Vector3(), PER_FIRST = signs.length / 2, TOP = 30, up = new Vector3(0, 1, 0);
-  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9, free = false;
+  let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, shake = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9, free = false;
   const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
   const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
   /** The most a second, in steps of u: thirty metres on average. */
@@ -163,7 +163,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     camera.position.copy(eye); if (!still) { camera.position.y += Math.sin(time.value * 0.7) * 0.025; camera.position.x += Math.sin(time.value * 0.43) * 0.03; } camera.up.copy(up); camera.lookAt(aim);
     camera.fov = MathUtils.lerp(tall ? 69 : 46, tall ? 74 : 60, last); camera.updateProjectionMatrix();
     const lead = tall ? 13.5 : MathUtils.lerp(10.8, 17.5, Math.max(hold, last)), lane = MathUtils.lerp(tall ? 1.9 : 2.6, b.side * (tall ? 2.2 : 4), hold), a = put(car.position, s + lead, MathUtils.lerp(lane, 2.4, last), 0.012);
-    bank = MathUtils.damp(bank, a > 0.02 && a < 1.55 ? MathUtils.clamp(v0 * 0.0022, -0.045, 0.045) : 0, 6, dt); dip = MathUtils.damp(dip, MathUtils.clamp((v0 - before) * 0.004, -0.02, 0.02), 7, dt); before = v0; car.rotation.set(dip, -a, bank, "YXZ");
+    bank = MathUtils.damp(bank, a > 0.02 && a < 1.55 ? MathUtils.clamp(v0 * 0.0022, -0.045, 0.045) : 0, 6, dt); dip = MathUtils.damp(dip, MathUtils.clamp((v0 - before) * 0.004, -0.02, 0.02), 7, dt); before = v0; car.rotation.set(dip - shake * 0.022, -a, bank + (shake ? Math.sin(time.value * 95) * 0.0022 * shake : 0), "YXZ");
     wheels.car.value.copy(car.position); wheels.ahead.value.set(Math.sin(a), 0, -Math.cos(a));
     // The nearest screen colours the car.
     const c = signs[i].light; key.color.setRGB(c[0] + 0.12, c[1] + 0.1, c[2] + 0.1); key.position.copy(b.face.position); key.target.position.copy(car.position); key.intensity = 0.7 + hold * 2.2;
@@ -185,7 +185,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   /** Pulls the car towards where the page is, gathering speed and slowing down like something with weight. */
   function follow(dt: number) { if (still) { now = target; return; } const was = now, k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; const most = free ? 99 : limit(was) * Math.max(1.1, Math.abs(target - was) / 2.6); if (Math.abs(now - was) > most * dt) { now = was + Math.sign(now - was) * most * dt; speed = Math.sign(now - was) * most; } if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
   function frame(ms: number) {
-    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on; odd = !odd; if (idle && !still && (stood < 200 ? odd : ++beat % 4)) return; // standing still, fewer pictures are enough
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on && !shake; odd = !odd; if (idle && !still && (stood < 200 ? odd : ++beat % 4)) return; // standing still, fewer pictures are enough
     if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; stood = idle ? stood + 1 : 0; { const f = able && stood > 9; if (f !== fine) { fine = f; slow = 0; fit(); } else if (fine && stood > 14 && ms - clock < 200) { slow = slow * 0.9 + (ms - clock) * 0.1; if (stood > 50 && stood < 190 && slow > 46) { able = false; } } } if (!idle && ++went > 2) pace.tick(ms - clock); if (idle) went = 0; clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
     const at = draw(dt); if (at !== seen) { if (seen >= 0) big[seen].uniforms.turn.value = 0; seen = at; since = 0; }
     if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
@@ -203,6 +203,10 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     /** Where the Empire State Building stands on the page, and its surprise. */
     tower: () => [[-14, 4], [-14, 139], [-4, 165], [-2, 212], [2, 212], [4, 165], [14, 139], [14, 4]].map(([x, y]) => { v.set(...second(x, y, EMPIRE - 5)).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }),
     bench, limit, /** Lifts the speed limit, for winding back. */ free(yes: boolean) { free = yes; },
+    /** The car squats and trembles while it is revved, 0 to 1. */
+    shake(k: number) { shake = k; if (k) { timer = 0; run(); } },
+    /** Whether a point of the window is on the car. */
+    onCar(x: number, y: number) { let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; for (const a of [-1.5, 1.5]) for (const h of [0, 2.7]) for (const q of [-2.2, 2.2]) { v.set(a, h, q).applyQuaternion(car.quaternion).add(car.position).project(camera); const px = ((v.x + 1) / 2) * width, py = ((1 - v.y) / 2) * height; x0 = Math.min(x0, px); x1 = Math.max(x1, px); y0 = Math.min(y0, py); y1 = Math.max(y1, py); } return x > x0 && x < x1 && y > y0 && y < y1; },
     celebrate() { party.start(); timer = 0; run(); },
     resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, party: party.on, held: [...held.keys()].join(" "), now, target, seen }),
   };

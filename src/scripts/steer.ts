@@ -7,6 +7,7 @@ export function createSteer({ gate, end, limit }: Options) {
   const go = (y: number) => window.scrollTo({ top: y, behavior: "instant" });
   const run = () => { if (!alive) { alive = true; at = scrollY; last = performance.now(); requestAnimationFrame(tick); } };
   function tick(now: number) {
+    if (!alive) return;
     const dt = Math.min(0.05, Math.max(0.001, (now - last) / 1000)); last = now;
     if (ride) { const k = Math.min(1, (now - ride.start) / ride.long), e = k * k * k * (k * (k * 6 - 15) + 10); at = ride.from + (ride.to - ride.from) * e; go(at); if (k < 1) return void requestAnimationFrame(tick); const { done } = ride; ride = undefined; alive = false; return done(); }
     if (Math.abs(scrollY - at) > 3) { at = scrollY; want = Math.abs(want - at) > innerHeight ? at : want; } // somebody else moved the page
@@ -16,7 +17,8 @@ export function createSteer({ gate, end, limit }: Options) {
   /** Never further ahead than the car gets in a good half second: when the hand stops, so does the car. */
   const ask = (y: number) => { const lead = limit(scrollY) * 0.6; want = Math.max(0, Math.min(end(), Math.max(scrollY - lead, Math.min(scrollY + lead, y)))); run(); };
   const stop = () => { if (ride) { const { done } = ride; ride = undefined; want = at; done(); } };
-  const ours = (by: number) => scrollY > gate() || (scrollY + by > gate() && by > 0);
+  /** Whoever started the movement finishes it, so that the browser's own scrolling never pulls against it. */
+  const ours = (by: number) => alive || scrollY > gate() || (scrollY + by > gate() && by > 0);
   addEventListener("wheel", (e) => {
     if (e.ctrlKey || e.metaKey || Math.abs(e.deltaX) > Math.abs(e.deltaY)) return; stop(); const by = e.deltaY * (e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? innerHeight : 1); if (!ours(by)) return;
     e.preventDefault(); ask((alive ? want : scrollY) + by);
@@ -33,6 +35,6 @@ export function createSteer({ gate, end, limit }: Options) {
     const page = innerHeight * 0.85, by = { PageDown: page, PageUp: -page, " ": el.closest?.("button, a") ? 0 : e.shiftKey ? -page : page }[e.key]; if (!by) return; stop(); if (!ours(by)) return;
     e.preventDefault(); ask((alive ? want : scrollY) + by);
   });
-  return { /** Leaves the page where it is, for another way of driving. */ rest() { stop(); finger = undefined; at = want = scrollY; },
+  return { /** Leaves the page where it is, for another way of driving. */ rest() { stop(); alive = false; finger = undefined; at = want = scrollY; },
     /** Winds the page to a place by itself. Any touch, key or wheel takes over. */ glide(to: number, long: number, done: () => void) { stop(); alive = false; ride = { from: scrollY, to, start: performance.now(), long, done }; run(); } };
 }
