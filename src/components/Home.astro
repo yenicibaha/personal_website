@@ -29,11 +29,10 @@ const t = ui[lang];
       <p class="lead">{t.intro}</p>
       <p><strong>{t.looking}</strong></p>
       <p class="links">
-        <a href={lang === "tr" ? "/appartman/" : "/appartment/"}>{lang === "tr" ? "Uygulamalarım" : "My apps"}</a>
         <a href={links.cv[lang]}>{t.cv}</a>
-        <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
         <a href={links.github}>GitHub</a>
       </p>
+      <p class="down" aria-hidden="true"><span>{t.down}<span class="keys"> {t.downKeys}</span></span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" /></svg></p>
     </section>
 
     <section id="projects">
@@ -103,11 +102,6 @@ const t = ui[lang];
     <section>
       <h2>{t.skills}</h2>
       <dl>{skills.map(([k, v]) => <div class="row"><dt class="muted">{k[lang]}</dt><dd>{v}</dd></div>)}</dl>
-    </section>
-
-    <section id="about">
-      <h2>{t.about}</h2>
-      <p class="cell">{t.aboutText}</p>
     </section>
 
     <section id="contact">
