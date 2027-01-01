@@ -4,3 +4,5 @@
 /apps/ /appartment/ 301
 /tr/apps /appartman/ 301
 /tr/apps/ /appartman/ 301
+/app-artman /app-artment/ 301
+/app-artman/* /app-artment/:splat 301

@@ -239,8 +239,8 @@ export const projects: Project[] = [
 /** Public repositories without their own card above, newest year first. */
 export const repos: { name: string; year: number; url: string; tech: string; text: Text; demo?: string }[] = [
   {
-    name: "app-artman", year: 2027, demo: "/app-artman/", url: "https://github.com/yenicibaha/app-artman", tech: "Astro, three.js",
-    text: { en: "An open source link page for any profession. Everything you made gets a flat in one of nine buildings.", tr: "Her meslek için açık kaynak link sayfası. Yaptığın her iş, dokuz binadan birinde bir daireye yerleşiyor." },
+    name: "App-artment Portfolio", year: 2027, demo: "/app-artment/", url: "https://github.com/yenicibaha/app-artment-portfolio", tech: "Astro, three.js",
+    text: { en: "An open source portfolio template for any profession. Everything you made gets a flat in one of nine buildings.", tr: "Her meslek için açık kaynak portfolyo şablonu. Yaptığın her iş, dokuz binadan birinde bir daireye yerleşiyor." },
   },
   {
     name: "roadfolio", year: 2027, demo: "/roadfolio/", url: "https://github.com/yenicibaha/roadfolio", tech: "Astro, three.js",
