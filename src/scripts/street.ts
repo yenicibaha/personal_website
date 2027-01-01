@@ -15,6 +15,8 @@ export const first: Place = (x, y, s) => [x, y, -s];
 export const second: Place = (x, y, s) => [s, y, x - JOIN];
 export const SHEET = { w: 108, h: 42 };
 
+/** Every screen takes turns between its poster and the project itself. */
+export const PICTURES = 2;
 /** The big screens: one per project, on alternating corners, six on each avenue. */
 export const spot = (i: number) => {
   const side = i % 2 ? -1 : 1, two = i >= PER, start = two ? SECOND + BLOCK * (i - PER + 1) : i * BLOCK;
@@ -180,8 +182,8 @@ export function buildCity(signs: Sign[]) {
   /** The block's own screen, its name in neon and, across the street, what it is built with. */
   const project = (i: number, s: number) => {
     const { side, x, y, s: at, w, h, turn } = spot(i), f = turned(x, y, at, turn); frame(f, w, h, true); shine(f, w, h, signs[i].light, 1.7);
-    // Which one it is: a row of lights under the catwalk, one for each project.
-    { const a = w * 0.41, top = -h / 2 - 1.55, low = top - a / 7; box(f, -a - 0.12, a + 0.12, low - 0.12, top + 0.12, 0.7, 1.06, DARK); for (const u of [-a * 0.7, a * 0.7]) box(f, u - 0.05, u + 0.05, top, -h / 2 - 1.2, 0.85, 0.95, STEEL); counters.push({ sign: i, corners: [f(-a, low, 1.1), f(a, low, 1.1), f(a, top, 1.1), f(-a, top, 1.1)] }); }
+    // Which of its pictures is on: a light for each, under the catwalk.
+    { const a = PICTURES * 1.35, top = -h / 2 - 1.5, low = top - 0.95; box(f, -a - 0.1, a + 0.1, low - 0.1, top + 0.1, 0.7, 1.06, DARK); for (const u of [-a * 0.6, a * 0.6]) box(f, u - 0.05, u + 0.05, top, -h / 2 - 1.2, 0.85, 0.95, STEEL); counters.push({ sign: i, corners: [f(-a, low, 1.1), f(a, low, 1.1), f(a, top, 1.1), f(-a, top, 1.1)] }); }
     for (const [q, d] of [[3, 3.2], [9, 6.6]]) for (const v of [11.4, 18.6]) B(side * (KERB + q) - 0.14, side * (KERB + q) + 0.14, v, v + 0.28, s - d, s + 0.6, STEEL);
     neon(i, signs[i].name, side, s + 33); neon(i + signs.length, signs[i].built, -side, s + 1);
   };

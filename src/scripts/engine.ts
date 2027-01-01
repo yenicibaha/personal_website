@@ -51,12 +51,12 @@ export function voice(ctx: BaseAudioContext) {
 export function small(ctx: BaseAudioContext, to: AudioNode) {
   const cut = ctx.createBiquadFilter(), lift = ctx.createBiquadFilter(), body = ctx.createBiquadFilter(), loud = ctx.createGain(), round = ctx.createWaveShaper();
   cut.type = "highpass"; cut.frequency.value = 130; lift.type = "highshelf"; lift.frequency.value = 480; lift.gain.value = 11; body.type = "peaking"; body.frequency.value = 620; body.Q.value = 0.8; body.gain.value = 7; loud.gain.value = 2.1;
-  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.6); cut.connect(lift).connect(body).connect(loud).connect(round).connect(to); return cut;
+  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.22); cut.connect(lift).connect(body).connect(loud).connect(round).connect(to); return cut;
 }
 
 export function createEngine(button: HTMLButtonElement) {
   const phone = matchMedia("(hover: none) and (pointer: coarse)").matches, OPEN = phone ? 1500 : 560; let ran = false;
-  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, disc: AudioBufferSourceNode, wind: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9, foot = false, blip = 0, timer = 0, loud = 0;
+  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, disc: AudioBufferSourceNode, wind: GainNode, hiss: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9, foot = false, blip = 0, timer = 0, loud = 0;
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
   const show = () => { const live = on && ctx?.state === "running"; button.setAttribute("aria-pressed", String(live)); button.title = live ? button.dataset.on! : button.dataset.off!; document.documentElement.classList.toggle("sounding", live); };
   const HANDS = ["pointerup", "touchend", "keydown", "click"];
@@ -70,7 +70,7 @@ export function createEngine(button: HTMLButtonElement) {
       try { const s = (navigator as { audioSession?: { type: string } }).audioSession; if (s) s.type = "playback"; } catch {}
       ctx = new AudioContext(); const out = phone ? small(ctx, ctx.destination) : ctx.destination; gain = ctx.createGain(); gain.gain.value = 0; gain.connect(out); pipe = exhaust(ctx, gain); source = ctx.createBufferSource(); source.buffer = strokes(ctx); source.loop = true; source.playbackRate.value = IDLE / 30 / FIRE; source.connect(pipe.into); source.start();
       fan = ctx.createOscillator(); fan.type = "triangle"; fan.frequency.value = 200; whir = ctx.createGain(); whir.gain.value = 0; fan.connect(whir).connect(gain); fan.start();
-      wind = ctx.createGain(); wind.gain.value = 0; disc = ctx.createBufferSource(); disc.buffer = record(ctx); disc.loop = true; disc.connect(wind).connect(ctx.destination); disc.start(); aah = voice(ctx); ctx.onstatechange = settle; }
+      wind = ctx.createGain(); wind.gain.value = 0; disc = ctx.createBufferSource(); disc.buffer = record(ctx); disc.loop = true; disc.connect(wind).connect(hiss = ctx.createGain()).connect(ctx.destination); hiss.gain.value = phone ? 0.45 : 1; disc.start(); aah = voice(ctx); ctx.onstatechange = settle; }
     if (!document.hidden) ctx!.resume().then(settle, settle); show();
   };
   const hand = (e: Event) => {
@@ -89,7 +89,7 @@ export function createEngine(button: HTMLButtonElement) {
   const stroke = (back: boolean, power: number) => {
     const at = ctx!.currentTime, s = ctx!.createBufferSource(), g = ctx!.createGain(), band = ctx!.createBiquadFilter(), long = 0.17 - power * 0.05; s.buffer = aah; band.type = "bandpass"; band.Q.value = 0.8; band.frequency.setValueAtTime(back ? 2200 : 900, at); band.frequency.exponentialRampToValueAtTime(back ? 700 : 2600, at + long);
     const top = 1.7 + power * 1.3; s.playbackRate.setValueAtTime(back ? top : 0.35, at); s.playbackRate.exponentialRampToValueAtTime(back ? 0.3 : top, at + long);
-    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.42, at + 0.008); g.gain.setValueAtTime(0.42, at + long * 0.65); g.gain.linearRampToValueAtTime(0, at + long); s.connect(band).connect(g).connect(ctx!.destination); s.start(at, 0.1, long * 4); busy = at + 0.32;
+    g.gain.setValueAtTime(0, at); g.gain.linearRampToValueAtTime(0.42, at + 0.008); g.gain.setValueAtTime(0.42, at + long * 0.65); g.gain.linearRampToValueAtTime(0, at + long); s.connect(band).connect(g).connect(hiss); s.start(at, 0.1, long * 4); busy = at + 0.32;
   };
   button.hidden = false; show();
   return {
