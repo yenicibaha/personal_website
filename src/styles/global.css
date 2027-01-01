@@ -117,6 +117,8 @@ h3 { font-size: 18px; line-height: 1.4; }
 .city { scroll-padding-top: 84px; }
 .city .top { position: sticky; z-index: 3; top: 12px; pointer-events: none; }
 .city .tube, .city .top .sound { background: rgb(8 7 18 / 0.9); pointer-events: auto; }
+@media (hover: hover) { .city .top .sound:hover { background: var(--text); } }
+@media (hover: none) { .top .sound:hover { color: inherit; } }
 /* The bar goes off like an old television before the projects, and comes on again on the way back. */
 .city .tube { position: relative; }
 .city .tube::before { content: ""; position: absolute; opacity: 0; pointer-events: none; }
