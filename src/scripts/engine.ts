@@ -51,7 +51,7 @@ export function voice(ctx: BaseAudioContext) {
 export function small(ctx: BaseAudioContext, to: AudioNode) {
   const cut = ctx.createBiquadFilter(), lift = ctx.createBiquadFilter(), body = ctx.createBiquadFilter(), loud = ctx.createGain(), round = ctx.createWaveShaper();
   cut.type = "highpass"; cut.frequency.value = 130; lift.type = "highshelf"; lift.frequency.value = 480; lift.gain.value = 11; body.type = "peaking"; body.frequency.value = 620; body.Q.value = 0.8; body.gain.value = 7; loud.gain.value = 2.1;
-  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.9); cut.connect(lift).connect(body).connect(loud).connect(round).connect(to); return cut;
+  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.6); cut.connect(lift).connect(body).connect(loud).connect(round).connect(to); return cut;
 }
 
 export function createEngine(button: HTMLButtonElement) {
