@@ -25,7 +25,7 @@ const data = {
 ---
 
 <canvas class="avenue" aria-hidden="true" data-scene={JSON.stringify(data)}></canvas>
-<a class="hit" aria-hidden="true" tabindex="-1"></a>
+<a class="hit" aria-hidden="true" tabindex="-1" target="_blank" rel="noopener"></a>
 <button class="tower" type="button" aria-hidden="true" tabindex="-1"></button>
 
 <button class="rewind" type="button" hidden><svg viewBox="0 0 48 41" width="46" height="39" aria-hidden="true"><path d="M5 17v6l19 17v-7z" fill="#b9770a" /><path d="M43 17v6L24 40v-7z" fill="#8f5805" /><path d="M19.5 2h9L32 17h11L24 33 5 17h11z" fill="#ffc93c" /></svg>{t.rewind}</button>
@@ -43,9 +43,9 @@ const data = {
             <p>{p.text[lang]}</p>
             <p class="muted">{p.tech}</p>
             <p class="links">
-              {p.live && <a href={p.live.url} aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
-              {p.sites?.map((s) => <a href={s}>{new URL(s).hostname}</a>)}
-              {p.code && <a href={p.code} aria-label={`${p.name}: ${code}`}>{code}</a>}
+              {p.live && <a href={p.live.url} target="_blank" rel="noopener" aria-label={`${p.name}: ${p.live.label[lang]}`}>{p.live.label[lang]}</a>}
+              {p.sites?.map((s) => <a href={s} target="_blank" rel="noopener">{new URL(s).hostname}</a>)}
+              {p.code && <a href={p.code} target="_blank" rel="noopener" aria-label={`${p.name}: ${code}`}>{code}</a>}
               {p.visits && <span class="muted" data-visits={p.visits} data-word={t.visits} hidden></span>}
             </p>
           </article>

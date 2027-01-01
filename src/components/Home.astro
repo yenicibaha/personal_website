@@ -29,8 +29,8 @@ const t = ui[lang];
       <p class="lead">{t.intro}</p>
       <p><strong>{t.looking}</strong></p>
       <p class="links">
-        <a href={links.cv[lang]}>{t.cv}</a>
-        <a href={links.github}>GitHub</a>
+        <a href={links.cv[lang]} target="_blank" rel="noopener">{t.cv}</a>
+        <a href={links.github} target="_blank" rel="noopener">GitHub</a>
       </p>
       <p class="down" aria-hidden="true"><span>{t.down}<span class="keys"> {t.downKeys}</span></span><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v15M5.5 12.5 12 19l6.5-6.5" /></svg></p>
     </section>
@@ -41,7 +41,7 @@ const t = ui[lang];
         <article class="row">
           <p class="muted">{j.from} – {j.to ?? t.present}</p>
           <div>
-            <h3>{j.role[lang]}, <a href={j.url}>{j.company}</a></h3>
+            <h3>{j.role[lang]}, <a href={j.url} target="_blank" rel="noopener">{j.company}</a></h3>
             <p>{j.text[lang]}</p>
           </div>
         </article>
@@ -61,7 +61,7 @@ const t = ui[lang];
       <p class="cell">{t.contactText}</p>
       <ul class="contact">
         <li><CopyEmail lang={lang} /></li>
-        <li><a href={links.linkedin}>LinkedIn</a></li>
+        <li><a href={links.linkedin} target="_blank" rel="noopener">LinkedIn</a></li>
       </ul>
     </section>
 
@@ -73,14 +73,14 @@ const t = ui[lang];
       <ul class="repos">
         {repos.map((r) => (
           <li>
-            <h3><a href={r.url}>{r.name}</a></h3>
+            <h3><a href={r.url} target="_blank" rel="noopener">{r.name}</a></h3>
             <p>{r.text[lang]}</p>
             <p class="muted">{r.year} · {r.tech}</p>
-            {r.demo && <p><a href={r.demo}>{lang === "tr" ? "Canlı dene" : "Try it live"}</a></p>}
+            {r.demo && <p><a href={r.demo} target="_blank" rel="noopener">{lang === "tr" ? "Canlı dene" : "Try it live"}</a></p>}
           </li>
         ))}
       </ul>
-      <p class="cell"><a href={`${links.github}?tab=repositories`}>{t.allRepos}</a></p>
+      <p class="cell"><a href={`${links.github}?tab=repositories`} target="_blank" rel="noopener">{t.allRepos}</a></p>
     </section>
 
     <section>
@@ -88,7 +88,7 @@ const t = ui[lang];
       <dl>{skills.map(([k, v]) => <div class="row"><dt class="muted">{k[lang]}</dt><dd>{v}</dd></div>)}</dl>
     </section>
 
-    <p class="credit">3D: <a href="https://sketchfab.com/3d-models/none-f03e5ba5e81b4562958645fe27565f3a">aleksey.matveenko</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>{lang === "tr" ? ", uyarlandı" : ", adapted"}</p>
+    <p class="credit">3D: <a href="https://sketchfab.com/3d-models/none-f03e5ba5e81b4562958645fe27565f3a" target="_blank" rel="noopener">aleksey.matveenko</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a>{lang === "tr" ? ", uyarlandı" : ", adapted"}</p>
   </main>
 </Layout>
 

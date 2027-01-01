@@ -35,7 +35,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   <p class="loader" role="status"><span class="hidden">{tr ? "Yükleniyor" : "Loading"}</span></p>
   <canvas class="city" aria-hidden="true"></canvas>
   <canvas class="bird" aria-hidden="true"></canvas>
-  <a class="hit" aria-hidden="true" tabindex="-1"></a>
+  <a class="hit" aria-hidden="true" tabindex="-1" target="_blank" rel="noopener"></a>
   <nav class="bar">
     <a href={tr ? "/tr/" : "/"}>{tr ? "Portfolyo" : "Portfolio"}</a>
     <span>
@@ -60,7 +60,7 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
               <p class="address">{address(f)}</p>
               <p>{f.text[lang]}</p>
               <p class="tech">{f.tech}</p>
-              {f.url && <a class="go" href={f.url}>{f.label[lang]}<span class="hidden"> {f.name}</span></a>}
+              {f.url && <a class="go" href={f.url} target="_blank" rel="noopener">{f.label[lang]}<span class="hidden"> {f.name}</span></a>}
             </div>
           </article>
         </li>
@@ -68,18 +68,18 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
     </ol>
     <section class="end" id="mahalle">
       <h2 lang="en">{count} apps, one building</h2>
-      <ul class="live">{all.map((f) => <li><a href={f.url ?? `#daire-${flats.indexOf(f) + 1}`}>{f.name}</a></li>)}</ul>
+      <ul class="live">{all.map((f) => <li><a href={f.url ?? `#daire-${flats.indexOf(f) + 1}`} target={f.url && "_blank"} rel={f.url && "noopener"}>{f.name}</a></li>)}</ul>
       <p class="contact-links">
         <CopyEmail lang={lang} label={tr ? "E-postamı kopyala" : "Copy my email"} />
-        <a href={links.linkedin}>LinkedIn</a>
-        <a href={links.github}>GitHub</a>
+        <a href={links.linkedin} target="_blank" rel="noopener">LinkedIn</a>
+        <a href={links.github} target="_blank" rel="noopener">GitHub</a>
       </p>
     </section>
   </main>
   <nav class="dock" aria-label={tr ? "Uygulamalar" : "Apps"}>
     {flats.map((f, i) => <a href={`#daire-${i + 1}`} aria-label={f.name} title={f.name}><Image src={f.icon} alt="" width={32} height={32} densities={[1, 2, 3]} /></a>)}
   </nav>
-  <p class="credit">3D: <a href="https://sketchfab.com/3d-models/none-224ec84e92424611a1ba9178b663be0b">chernyi.r</a>, <a href="https://sketchfab.com/3d-models/none-f03e5ba5e81b4562958645fe27565f3a">aleksey.matveenko</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>{tr ? ", uyarlandı" : ", adapted"}</p>
+  <p class="credit">3D: <a href="https://sketchfab.com/3d-models/none-224ec84e92424611a1ba9178b663be0b" target="_blank" rel="noopener">chernyi.r</a>, <a href="https://sketchfab.com/3d-models/none-f03e5ba5e81b4562958645fe27565f3a" target="_blank" rel="noopener">aleksey.matveenko</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY</a>{tr ? ", uyarlandı" : ", adapted"}</p>
   <script type="application/json" id="city-data" set:html={JSON.stringify(city)} />
 </Layout>
 
