@@ -91,7 +91,7 @@ const data = {
     try {
       const { createAvenue } = await import("../scripts/avenue");
       root.classList.add("city"); // makes room for the drive, so measure afterwards
-      city = await createAvenue({ canvas, still, onDraw: show, onDrive: (v, dt) => engine?.drive(v, dt), ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready"); engine = createEngine(document.querySelector<HTMLButtonElement>(".sound")!);
+      city = await createAvenue({ canvas, still, onDraw: show, onDrive: (v, dt) => engine?.drive(v, dt), ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready"); engine = createEngine(document.querySelector<HTMLButtonElement>(".sound")!); { const b = document.querySelector<HTMLButtonElement>(".listen")!; b.hidden = false; b.addEventListener("click", () => engine!.start()); }
       if (!still) {
         // what one pixel of the page is worth on the road, measured on the spot
         const limit = (y: number) => city!.limit(moment(y)) / Math.max(1e-6, (moment(y + 2) - moment(y - 2)) / 4), steer = createSteer({ gate: () => talk, end: () => root.scrollHeight - innerHeight, limit: (y) => Math.min(6000, limit(Math.min(y, root.scrollHeight - innerHeight - 3))) });

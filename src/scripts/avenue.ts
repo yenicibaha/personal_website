@@ -44,7 +44,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   };
   const wide = Math.min(renderer.capabilities.maxTextureSize, phone ? 2700 : 5400);
   const [day, night, skin, beetle] = await Promise.all([fetchPicture(files.day, wide), fetchPicture(files.night, wide), fetchPicture(files.skin), new GLTFLoader().loadAsync(files.model)]);
-  await rest(); const { chunks, neons, steam, ground, lights } = buildCity(signs);
+  await rest(); const { chunks, counters, neons, steam, ground, lights } = buildCity(signs);
 
   // ---- houses
   const wall = new ShaderMaterial({ uniforms: { day: { value: day }, night: { value: night } }, vertexColors: true,
@@ -79,6 +79,16 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     for (const white of [false, true]) { k.fillStyle = white ? "#fff" : tone; k.globalAlpha = white ? 0.55 : 1; if (white) k.shadowBlur = 0; let y = 0.25 * row; for (const c of upright(word)) { if (c !== " ") k.fillText(c, strip / 2, y + row * 0.54, strip * 0.72); y += (c === " " ? 0.5 : 1) * row; } } k.restore();
   }));
   city.add(new Mesh(quads(neons, (i) => [i / words.length, 0, 1 / words.length, (rows(words[i]) * row) / high]), lamp(names, 0.8)));
+  // The row of lights under every screen: the third is lit under the third one, and the number stands next to it.
+  const passing = { value: new Vector3(-1, 0, 0) }, total = signs.length, tape = phone ? 1024 : 2048, line_ = tape / 14;
+  const marks = paper(tape, line_ * total, (k) => signs.forEach((q, i) => {
+    const e = line_ / 100, room = tape - 330 * e, step = room / total; k.save(); k.translate(0, i * line_); k.beginPath(); k.rect(0, 0, tape, line_); k.clip(); k.fillStyle = "#050509"; k.fillRect(0, 0, tape, line_);
+    for (let j = 0; j < total; j++) { const lit = i === j; k.beginPath(); k.roundRect(24 * e + j * step, 32 * e, step - 26 * e, 36 * e, 18 * e); k.fillStyle = lit ? q.tone : "#4a4c60"; k.shadowColor = q.tone; k.shadowBlur = lit ? 26 * e : 0; k.fill(); if (lit) { k.shadowBlur = 0; k.globalAlpha = 0.6; k.fillStyle = "#fff"; k.beginPath(); k.roundRect(38 * e + j * step, 42 * e, step - 54 * e, 16 * e, 8 * e); k.fill(); k.globalAlpha = 1; } }
+    k.textBaseline = "middle"; k.textAlign = "right"; k.font = `700 ${84 * e}px "Helvetica Neue", Helvetica, Arial, sans-serif`; const of = `/${total}`; k.fillStyle = "#8d8fa6"; k.fillText(of, tape - 22 * e, 54 * e); const wide = k.measureText(of).width; k.fillStyle = "#fff"; k.fillText(String(i + 1), tape - 30 * e - wide, 54 * e); k.restore();
+  }));
+  // The light comes on as the car pulls up: dim from afar, a flicker, then bright.
+  city.add(new Mesh(quads(counters, (i) => [0, 1 - (i + 1) / total, 1, 1 / total]), new ShaderMaterial({ uniforms: { map: { value: marks }, passing }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`,
+    fragmentShader: `uniform sampler2D map; uniform vec3 passing; varying vec2 u; ${VARY} ${HAZE} void main(){ vec3 c = texture2D(map, u).rgb; float here = step(abs(floor((1. - u.y)*${total.toFixed(1)}) - passing.x), .5)*passing.y; gl_FragColor = vec4(haze(c*mix(.5, 1., here) + c*c*mix(.2, 2., here), d*.5), 1.); }` })));
   // The companies, on the screen that faces the first avenue.
   { const map = await fetchPicture(files.partners[phone ? 1 : 0]), m = new Mesh(new PlaneGeometry(22, 22 / 2.048), new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} ${SCREEN} void main(){ gl_FragColor = vec4(haze(led(texture2D(map, u).rgb, u*vec2(280., 136.7), d)*.86, d*.5), 1.); }` })); m.position.set(...second(-KERB + 1.2, 15, 0)); city.add(m); }
 
@@ -158,7 +168,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
   const put = (o: Vector3, s: number, off: number, y: number) => { const p = road(s, off); o.set(p.x, y, p.z); return p.turn; };
   function draw(dt: number) {
-    const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s; onDrive(v0, dt); party.near(u - count);
+    const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s; onDrive(v0, dt); party.near(u - count); { const k = MathUtils.smoothstep(hold, 0.5, 0.85); passing.value.set(i, still ? k : k * (k < 1 && Math.sin(k * 34) < -0.3 ? 0.35 : 1), 0); }
     put(eye, s, MathUtils.lerp(0, -b.side * (tall ? 1.6 : 2.6), hold), MathUtils.lerp(MathUtils.lerp(3.3, 2.9, hold), 2.5, last));
     put(aim, s + MathUtils.lerp(34, 60, last), 0, MathUtils.lerp(5.0, tall ? 32 : 26.5, last)); { const p = b.face.position; v.set(p.x, b.y - (tall ? 5.6 : 2.7), p.z); if (!b.two) v.x *= tall ? 0.93 : 0.6; else v.z = -JOIN + (p.z + JOIN) * (tall ? 0.93 : 0.6); }
     { const at = PER_FIRST - 1 + 0.36, look_ = MathUtils.smoothstep(u, at - 0.24, at - 0.08) * (1 - MathUtils.smoothstep(u, at + 0.06, at + 0.24)); v2.set(...second(-KERB + 1.2, 13, 0)); aim.lerp(v2, look_ * (1 - hold) * 0.9); } // up at the companies before the turn
