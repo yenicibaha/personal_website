@@ -58,9 +58,11 @@ const data = {
   const tower = document.querySelector<HTMLButtonElement>(".tower")!; let typed = "", engine: ReturnType<typeof createEngine> | undefined;
   tower.addEventListener("click", () => city?.celebrate());
   addEventListener("keydown", (e) => { typed = (typed + e.key.toLowerCase()).slice(-4); if (typed === "baha") city?.celebrate(); });
-  let marks: number[] = [], here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
+  let marks: number[] = [], talk = 1, dark = false, here = -2, city: Awaited<ReturnType<typeof import("../scripts/avenue").createAvenue>> | undefined;
   /** -1 is the opening, then one whole number per screen, then the end of the road. */
-  const moment = (y: number) => { let i = 0; while (i < marks.length - 2 && y > marks[i + 1]) i++; return Math.min(end, Math.max(-1, i - 1 + (y - marks[i]) / Math.max(1, marks[i + 1] - marks[i]))); };
+  const moment = (y: number) => {
+    if (y < marks[1]) return y < talk ? -1 + (0.42 * y) / talk : -0.58 + (0.58 * (y - talk)) / Math.max(1, marks[1] - talk); // calmly past experience and contact, then off to the projects
+    let i = 0; while (i < marks.length - 2 && y > marks[i + 1]) i++; return Math.min(end, Math.max(-1, i - 1 + (y - marks[i]) / Math.max(1, marks[i + 1] - marks[i]))); };
   const show = (u: number) => {
     const near = Math.round(u), k = Math.abs(u - near) < 0.2 && near >= 0 && near < end ? near : -1;
     if (k !== here) { here = k; cards.forEach((c, i) => c.classList.toggle("here", i === k)); }
@@ -68,9 +70,15 @@ const data = {
     const last = u > end - 0.12; tower.classList.toggle("on", last); if (last && city) tower.style.clipPath = `polygon(${city.tower().map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`;
     if (link && city) { if (hit.href !== link.href) hit.href = link.href; hit.style.clipPath = `polygon(${city.corners(k).map((p) => `${p.x.toFixed(0)}px ${p.y.toFixed(0)}px`).join(",")})`; }
   };
+  const tube = document.querySelector<HTMLElement>(".tube")!;
+  /** The bar belongs to the first part of the road. It goes off when the last of it leaves the window. */
+  const bar = (first = false) => {
+    const off = scrollY > talk + innerHeight * 0.55 - 150; if (off === dark) return; dark = off;
+    tube.classList.toggle("moves", !first && !still); tube.classList.toggle("off", off); tube.classList.toggle("on", !off); if (off && tube.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
+  };
   const measure = () => {
-    const bottom = Math.max(1, root.scrollHeight - innerHeight); // a screen is reached when its stretch of page fills most of the window
-    marks = [0, ...items.map((li) => { const r = li.getBoundingClientRect(); return r.bottom + scrollY - innerHeight - items[0].offsetHeight * 0.4; }), bottom]; city?.to(moment(scrollY));
+    const contact = document.querySelector("#contact")!.getBoundingClientRect(); talk = Math.max(1, contact.bottom + scrollY - innerHeight * 0.55); const bottom = Math.max(1, root.scrollHeight - innerHeight); // a screen is reached when its stretch of page fills most of the window
+    marks = [0, ...items.map((li) => { const r = li.getBoundingClientRect(); return r.bottom + scrollY - innerHeight - items[0].offsetHeight * 0.4; }), bottom]; city?.to(moment(scrollY)); if (root.classList.contains("city")) bar(true);
   };
   const start = async () => {
     try {
@@ -78,7 +86,7 @@ const data = {
       root.classList.add("city"); // makes room for the drive, so measure afterwards
       city = await createAvenue({ canvas, still, onDraw: show, onDrive: (v, dt) => engine?.drive(v, dt), ...data }); measure(); city.to(moment(scrollY), true); canvas.classList.add("ready"); engine = createEngine(document.querySelector<HTMLButtonElement>(".sound")!);
       let width = innerWidth;
-      let from = scrollY; addEventListener("scroll", () => { city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });
+      let from = scrollY; addEventListener("scroll", () => { bar(); city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });
       addEventListener("resize", () => { if (innerWidth !== width || matchMedia("(hover: hover)").matches) { width = innerWidth; here = -2; city!.resize(); measure(); } });
       new ResizeObserver(measure).observe(document.body); if (location.search.includes("test")) Object.assign(window, { city, moment, engine });
     } catch (e) { root.classList.remove("city"); if (location.search.includes("test")) throw e; } // Without WebGL the projects stay a list.
@@ -100,7 +108,7 @@ const data = {
   .links .muted { margin: 0; }
 
   /* The drive: one stretch of page per screen, with a card that waits at the bottom while the car stands there. */
-  :global(.city) .drive { max-width: none; margin: 0 calc(50% - 50vw); background: none; border: 0; scroll-margin-top: 43svh; }
+  :global(.city) .drive { max-width: none; margin: 0 calc(50% - 50vw); background: none; border: 0; scroll-margin-top: calc(43svh - 68px); }
   :global(.city) .drive h2 { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
   :global(.city) .drive li { display: flex; flex-direction: column; justify-content: flex-end; height: 95svh; padding: 0 clamp(16px, 4vw, 64px); }
   :global(.city) .drive li:nth-child(7) { height: 190svh; } /* the way round the corner is longer */

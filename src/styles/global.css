@@ -20,7 +20,7 @@ html {
 }
 body { color: var(--text); font: 400 17px/1.6 "Inter", system-ui, sans-serif; padding: 32px 24px 130px; }
 main, .top { max-width: 960px; margin: 0 auto; }
-.top, section { background: var(--sheet); border: 1px solid var(--line); }
+.tube, .top .sound, section { background: var(--sheet); border: 1px solid var(--line); }
 /* Boxes with an open stretch between them: the road behind shows there. */
 section { border-top: 0; }
 #projects, #github, #experience, #contact { margin-top: var(--gap); border-top: 1px solid var(--line); }
@@ -28,14 +28,15 @@ a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; 
 a:hover { text-decoration-thickness: 2px; }
 :focus-visible { outline: 2px solid var(--text); outline-offset: 3px; }
 
-.top { display: flex; justify-content: space-between; }
-.top nav, .top div { display: flex; }
+.top { display: flex; }
+.tube { display: flex; flex: 1; justify-content: space-between; }
+.top nav { display: flex; }
 .top a { display: flex; align-items: center; height: 56px; padding: 0 var(--pad); text-decoration: none; border-right: 1px solid var(--line); }
-.top button { height: 56px; padding: 0 var(--pad); border: 0; border-left: 1px solid var(--line); background: none; color: inherit; font: inherit; cursor: pointer; }
+.top button { height: 56px; padding: 0 var(--pad); margin-left: -1px; color: inherit; font: inherit; cursor: pointer; }
 .top button svg { display: block; }
 .top button[aria-pressed="true"] .mute, .top button[aria-pressed="false"] .waves { display: none; }
 .top button[hidden] { display: none; }
-.top div a { border-right: 0; border-left: 1px solid var(--line); }
+.tube > a { border-right: 0; border-left: 1px solid var(--line); }
 .top a:hover, .top button:hover { background: var(--text); color: var(--bg); }
 .top a:focus-visible, .top button:focus-visible { outline-offset: -4px; }
 
@@ -108,13 +109,39 @@ h3 { font-size: 18px; line-height: 1.4; }
 .credit a { color: inherit; text-decoration: none; }
 
 /* The city shows between and beside the boxes, and the opening stands right in the street. */
-.city .top { position: relative; z-index: 2; }
+.city { scroll-padding-top: 84px; }
+.city .top { position: sticky; z-index: 3; top: 12px; pointer-events: none; }
+.city .tube, .city .top .sound { background: rgb(8 7 18 / 0.9); pointer-events: auto; }
+/* The bar goes off like an old television before the projects, and comes on again on the way back. */
+.city .tube { position: relative; }
+.city .tube::before { content: ""; position: absolute; opacity: 0; pointer-events: none; }
+.city .tube::before { z-index: 1; inset: 0; background: #f2f6ff; }
+.city .tube.off { visibility: hidden; pointer-events: none; }
+.city .tube.moves.off { animation: tube-off 0.95s both; }
+.city .tube.moves.off::before { animation: tube-white 0.95s both; }
+.city .tube.moves.on { animation: tube-on 0.5s both; }
+.city .tube.moves.on::before { animation: tube-white 0.5s reverse both; }
+.top .spot { position: absolute; left: 50%; top: 50%; width: 180px; height: 90px; margin: -45px -90px; opacity: 0; background: radial-gradient(closest-side, #fff 3%, rgb(205 222 255 / 0.8) 7%, rgb(120 160 255 / 0.2) 32%, transparent); pointer-events: none; }
+.tube.moves.off ~ .spot { animation: tube-spot 1.5s both; }
+@keyframes tube-off {
+  0% { visibility: visible; transform: none; filter: none; animation-timing-function: cubic-bezier(0.7, 0, 0.9, 0.4); }
+  8% { transform: scale(1.012, 1.06); filter: brightness(1.7); animation-timing-function: cubic-bezier(0.6, 0, 0.8, 0.3); }
+  38% { transform: scale(1, 0.045); filter: brightness(3); }
+  52% { transform: scale(0.97, 0.03); filter: brightness(3); animation-timing-function: cubic-bezier(0.7, 0, 0.3, 1); }
+  92% { visibility: visible; transform: scale(0.006, 0.05); filter: brightness(3); }
+  100% { visibility: hidden; transform: scale(0, 0); }
+}
+@keyframes tube-on { 0% { transform: scale(0.01, 0.04); filter: brightness(3); } 45% { transform: scale(1, 0.04); filter: brightness(3); } 85% { transform: scale(1, 1.05); filter: brightness(1.6); } 100% { transform: none; filter: none; } }
+@keyframes tube-white { 0%, 8% { opacity: 0; } 36%, 100% { opacity: 1; } }
+@keyframes tube-spot { 0%, 46% { opacity: 0; transform: scale(0.6, 0.4); } 62% { opacity: 1; transform: none; } 72% { opacity: 0.9; transform: scale(0.5); } 100% { opacity: 0; transform: scale(0.16); } }
 .city .intro { background: none; border: 0; min-height: calc(100svh - 90px); display: flex; flex-direction: column; justify-content: flex-start; padding-bottom: 0; text-shadow: 0 1px 14px rgb(6 4 18 / 0.95), 0 0 3px rgb(6 4 18 / 0.7); }
 .city .intro h1 { padding: 9vh 0 3vh; }
 .city .role { color: var(--text); }
 .city .intro { position: relative; isolation: isolate; }
 .city .intro::before { content: ""; position: absolute; z-index: -1; inset: 0 -4% 12%; background: radial-gradient(closest-side, rgb(7 5 18 / 0.8), rgb(7 5 18 / 0.62) 60%, transparent); }
 .city #github { margin-top: 60vh; }
+.city #experience { margin-top: 12vh; }
+.city #projects { margin-top: 92vh; } /* the bar goes off on this empty stretch */
 .city body { padding-bottom: 100svh; overflow-x: clip; }
 .city { --sheet: rgb(8 7 18 / 0.86); --gap: 34vh; }
 @media (max-width: 700px) { .city .intro::before { inset: 4% -4% 14%; background: linear-gradient(transparent, rgb(7 5 18 / 0.8) 14% 84%, transparent); } }

@@ -41,7 +41,6 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
       {tr ? <a href="/appartment/" lang="en" hreflang="en">English</a> : <a href="/appartman/" lang="tr" hreflang="tr">Türkçe</a>}
     </span>
   </nav>
-  <button type="button" class="play small" data-go={tr ? "Uçur" : "Fly"} data-stop={tr ? "Durdur" : "Stop"}></button>
   <main class="street">
     <section class="start" id="kapi">
       <p class="name">Appartman</p>
@@ -141,9 +140,10 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
       };
       trip = requestAnimationFrame(next);
     };
-    document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", () => { if (trip) stop(); else { play(); music?.begin(); } }));
+    document.querySelectorAll(".play").forEach((b) => b.addEventListener("click", (e) => { e.stopPropagation(); if (trip) stop(); else { play(); music?.begin(); } }));
     for (const type of ["wheel", "touchmove", "keydown"]) addEventListener(type, (e) => { if (trip && !(e.target as Element).closest?.(".play")) stop(); }, { passive: true });
     document.querySelector(".dock")!.addEventListener("click", stop);
+    document.querySelector(".street")!.addEventListener("click", (e) => { if (trip && !(e.target as Element).closest("a, button")) { e.stopImmediatePropagation(); stop(); } }, true); // a tap anywhere takes over
     document.addEventListener("visibilitychange", () => stork?.pause(document.hidden));
   }
 </script>
@@ -190,11 +190,6 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   .play::before { content: ""; display: inline-block; margin-right: 9px; border: solid transparent; border-width: 7px 0 7px 12px; border-left-color: currentColor; vertical-align: -2px; }
   .play:hover { background: #ffe8c4; }
   .play.big { margin-top: 10px; padding: 15px 24px; border-radius: 12px; }
-  .play.small { position: fixed; z-index: 3; top: 8px; left: 50%; padding: 11px 15px; border-radius: 10px; font-size: 16px; transform: translateX(-50%); opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s; }
-  .play.small::after { content: attr(data-go); }
-  :global(.playing) .play.small::after { content: attr(data-stop); }
-  :global(.playing) .play.small::before { width: 12px; height: 13px; border-width: 0 4px; border-color: currentColor; }
-  :global(.playing) .play.small, :global(.away) .play.small { opacity: 1; visibility: visible; }
   :global(html:not(.fly)) .play, :global(html:not(.fly)) .or { display: none; }
   .or { margin-top: 8px; font-size: 16px; }
   .credit { position: fixed; z-index: 3; left: 10px; bottom: calc(4px + env(safe-area-inset-bottom)); margin: 0; font-size: 9px; line-height: 1.3; color: rgb(214 219 240 / 0.62); }
@@ -238,5 +233,4 @@ const address = (f: (typeof flats)[number]) => (tr ? `${f.floor}. kat, ${f.glass
   }
   @media (prefers-reduced-motion: reduce) { :global(.fly.seen) .card, .dock a { transition: none; } }
   /* Narrow screens: the flight button moves below the bar, clear of the music button. */
-  @media (max-width: 480px) { .or { display: none; } .play.small { top: calc(58px + env(safe-area-inset-top)); } }
 </style>

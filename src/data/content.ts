@@ -256,9 +256,9 @@ export const projects: Project[] = [
 ];
 
 /** Public repositories without their own card above, newest year first. */
-export const repos: { name: string; year: number; url: string; tech: string; text: Text }[] = [
+export const repos: { name: string; year: number; url: string; tech: string; text: Text; demo?: string }[] = [
   {
-    name: "app-artman", year: 2027, url: "https://github.com/yenicibaha/app-artman", tech: "Astro, three.js",
+    name: "app-artman", year: 2027, demo: "/app-artman/", url: "https://github.com/yenicibaha/app-artman", tech: "Astro, three.js",
     text: { en: "An open source link page for people who ship apps. Every app gets a flat in one of nine buildings.", tr: "Uygulama yapanlar için açık kaynak link sayfası. Her uygulama, dokuz binadan birinde bir daireye yerleşiyor." },
   },
   {

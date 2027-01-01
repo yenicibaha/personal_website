@@ -1,21 +1,38 @@
-// The Beetle's engine: a soft putt-putt made from scratch, heard only while the car moves. Going back sounds like a record
-// wound back by hand, and quick turns back and forth like a DJ scratching it. Browsers allow sound after the
-// first tap or key press, so it waits for one; the button in the header switches it off for good.
-const KEY = "engine", RATE = 44100, BEAT = 11, BEATS = 8;
+// The Beetle's engine, made from scratch: an air-cooled flat four that purrs at 850 turns a minute while the car stands and
+// revs up through four gears as it gets faster. Going back sounds like a record wound back by hand, and quick turns back and
+// forth like a DJ scratching it. Browsers allow sound after the first tap or key press, so it waits for one; the button in
+// the header switches it off for good.
+const KEY = "engine", RATE = 44100, FIRE = 50, IDLE = 850, GEARS = [13, 30, 54, 110]; // the speed at which each gear is full
 
-export function putter(ctx: BaseAudioContext) {
-  const length = Math.round((RATE * BEATS) / BEAT), buffer = ctx.createBuffer(1, length, RATE), out = buffer.getChannelData(0), force = [1, 0.78, 0.92, 0.7, 0.97, 0.8, 0.88, 0.66], late = [0, 0.004, -0.002, 0.006, 0.001, 0.005, -0.003, 0.003];
+/** Sixteen turns of the crank, two cylinders firing each turn. Every cylinder is a little different, as in a real one. */
+export function strokes(ctx: BaseAudioContext) {
+  const count = 32, step = RATE / FIRE, length = count * step, buffer = ctx.createBuffer(1, length, RATE), out = buffer.getChannelData(0), strong = [1, 0.84, 0.94, 0.76], late = [0, 0.035, -0.02, 0.05];
   let seed = 3; const noise = () => ((seed = (seed * 16807) % 2147483647) / 1073741824) - 1;
-  for (let b = 0; b < BEATS; b++) {
-    const start = Math.round((b / BEAT + late[b]) * RATE), tone = 1 + (b % 2 ? -0.06 : 0.03); let dull = 0, phase = 0;
-    for (let i = 0; i < RATE * 0.17; i++) {
-      const t = i / RATE, rise = Math.min(1, t / 0.003); phase += ((62 + 85 * Math.exp(-t * 42)) * tone) / RATE; dull += (noise() - dull) * 0.12;
-      const thump = Math.sin(phase * 6.2832) * Math.exp(-t * 24), pipe = Math.sin(t * 6.2832 * 236 * tone) * Math.exp(-t * 46) * 0.42 + Math.sin(t * 6.2832 * 471 * tone) * Math.exp(-t * 70) * 0.2, puff = dull * Math.exp(-t * 38) * 0.9;
-      out[(start + i + length) % length] += (thump * 0.8 + pipe + puff) * rise * force[b];
+  for (let b = 0; b < count; b++) {
+    const start = Math.round((b + late[b % 4] + noise() * 0.018) * step), force = strong[b % 4] * (1 + noise() * 0.09); let air = 0;
+    for (let i = 0; i < step * 2.2; i++) {
+      const t = i / RATE, x = t / 0.0052; air += (noise() - air) * 0.35;
+      // the valve opens, the gas rushes out, and a weaker wave comes back from the end of the pipe
+      const push = x * Math.exp(1 - x), pull = t > 0.0085 ? ((t - 0.0085) / 0.006) * Math.exp(1 - (t - 0.0085) / 0.006) : 0;
+      out[(start + i + length) % length] += force * (push - pull * 0.62 + air * push * 0.34);
     }
+    for (let i = 0; i < 90; i++) out[(start + Math.round(step * 0.55) + i + length) % length] += noise() * Math.exp(-i / 16) * 0.05; // the valve gear ticks
   }
-  for (let i = 0; i < length; i++) out[i] = Math.tanh(out[i] * 1.2) * 0.7;
+  let mean = 0, top = 0; for (const v of out) mean += v / length; for (let i = 0; i < length; i++) { out[i] -= mean; top = Math.max(top, Math.abs(out[i])); } for (let i = 0; i < length; i++) out[i] /= top;
   return buffer;
+}
+/** Turns a minute for a speed, and the gear it is driven in. A gear is kept a little longer on the way down. */
+export function revs(v: number, gear: number) {
+  while (gear < GEARS.length - 1 && v > GEARS[gear]) gear++;
+  while (gear > 0 && v < GEARS[gear - 1] * 0.72) gear--;
+  return { gear, turns: Math.max(IDLE, Math.min(3900, IDLE * (gear ? 0.9 : 1) + (3700 - IDLE) * Math.min(1.05, v / GEARS[gear]))) };
+}
+/** The pipes, the tin and the body, whose tones stay the same while the engine turns faster. */
+export function exhaust(ctx: BaseAudioContext, to: AudioNode) {
+  const into = ctx.createGain(), cover = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(); let last: AudioNode = into;
+  for (const [hz, q, gain] of [[78, 1.1, 7], [165, 1.6, 5], [310, 2.2, 6], [540, 3, 5], [930, 4, 4]]) { const n = ctx.createBiquadFilter(); n.type = "peaking"; n.frequency.value = hz; n.Q.value = q; n.gain.value = gain; last.connect(n); last = n; }
+  const warm = ctx.createWaveShaper(); warm.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.6) / Math.tanh(1.6)); into.gain.value = 0.42;
+  low.type = "highpass"; low.frequency.value = 42; cover.type = "lowpass"; cover.Q.value = 0.4; cover.frequency.value = 560; last.connect(warm).connect(low).connect(cover).connect(to); return { into, cover };
 }
 
 /** Two bars of a small tune on an old record, crackle and all, already running backwards. */
@@ -35,12 +52,13 @@ export function voice(ctx: BaseAudioContext) {
 }
 
 export function createEngine(button: HTMLButtonElement) {
-  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, disc: AudioBufferSourceNode, wind: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0;
+  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, gear = 0, shifted = -9, disc: AudioBufferSourceNode, wind: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0;
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
   const show = () => { const live = on && ctx?.state === "running"; button.setAttribute("aria-pressed", String(live)); button.title = live ? button.dataset.on! : button.dataset.off!; };
   const wake = async () => {
     if (!on) return;
-    if (!ctx) { ctx = new AudioContext(); gain = ctx.createGain(); gain.gain.value = 0; const soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 1500; source = ctx.createBufferSource(); source.buffer = putter(ctx); source.loop = true; source.connect(soft).connect(gain).connect(ctx.destination); source.start();
+    if (!ctx) { ctx = new AudioContext(); gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination); pipe = exhaust(ctx, gain); source = ctx.createBufferSource(); source.buffer = strokes(ctx); source.loop = true; source.playbackRate.value = IDLE / 30 / FIRE; source.connect(pipe.into); source.start();
+      fan = ctx.createOscillator(); fan.type = "triangle"; fan.frequency.value = 200; whir = ctx.createGain(); whir.gain.value = 0; fan.connect(whir).connect(gain); fan.start();
       wind = ctx.createGain(); wind.gain.value = 0; disc = ctx.createBufferSource(); disc.buffer = record(ctx); disc.loop = true; disc.connect(wind).connect(ctx.destination); disc.start(); aah = voice(ctx); ctx.onstatechange = show; }
     if (!document.hidden) await ctx.resume().catch(() => {}); show();
   };
@@ -56,10 +74,13 @@ export function createEngine(button: HTMLButtonElement) {
   };
   button.hidden = false; show();
   return {
-    /** Metres a second, negative when going back. Everything fades out when the car stands. */
+    /** Metres a second, negative when going back. A standing car idles. */
     drive(speed: number, dt: number) {
       if (!ctx || ctx.state !== "running") return; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, back = speed < -0.6, hush = now < busy ? 0.15 : 1;
-      gain.gain.setTargetAtTime(quiet || back ? 0 : (0.2 + Math.min(1, v / 50) * 0.2) * hush, now, quiet ? 0.3 : 0.07); source.playbackRate.setTargetAtTime(0.8 + Math.min(1, v / 70) * 0.75, now, 0.16);
+      const want = back ? 0 : Math.min(120, v), rises = want > pace; pace += (want - pace) * (1 - Math.exp(-dt / (rises ? 0.28 : 0.5))); if (pace < 0.15) pace = 0;
+      const r = revs(pace, gear); if (r.gear !== gear) { shifted = now; gear = r.gear; } const high = (r.turns - IDLE) / (3700 - IDLE), clutch = now - shifted < 0.13 ? 0.45 : 1, load = rises && want - pace > 1 ? 1 : 0;
+      source.playbackRate.setTargetAtTime(r.turns / 30 / FIRE, now, 0.09); pipe.cover.frequency.setTargetAtTime(560 + high * 800 + load * 650 * clutch, now, 0.1);
+      gain.gain.setTargetAtTime((back ? 0.05 : 0.24 + load * 0.05) * clutch * hush, now, 0.08); fan.frequency.setTargetAtTime((r.turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
       wind.gain.setTargetAtTime(!quiet && back ? (0.24 + Math.min(1, v / 60) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 60) * 1.7, now, 0.1); // a record that stops drops in pitch
     },
     /** How far the page has just moved. Two quick changes of direction in a row are a scratch. */
@@ -67,6 +88,6 @@ export function createEngine(button: HTMLButtonElement) {
       const at = performance.now() / 1000, d = Math.sign(by), pace = Math.abs(by) / Math.max(0.008, at - moved); moved = at; if (!d || Math.abs(by) < 3) return;
       if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && ctx?.state === "running") stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
     },
-    get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, rate: ctx ? source.playbackRate.value : 0, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
+    get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, turns: ctx ? Math.round(source.playbackRate.value * FIRE * 30) : 0, gear: gear + 1, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
   };
 }

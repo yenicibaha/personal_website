@@ -10,15 +10,16 @@ const t = ui[lang];
 
 <Layout lang={lang} title={t.title} description={t.description} path={lang === "en" ? "/" : "/tr/"}>
   <header class="top">
-    <nav>
-      <a href="#projects">{t.projects}</a>
-      <a href="#experience">{t.experience}</a>
-      <a href="#contact">{t.contact}</a>
-    </nav>
-    <div>
-      <button class="sound" type="button" hidden aria-pressed="false" data-on={t.soundOn} data-off={t.soundOff} aria-label={t.sound}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" /><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="mute" d="m16 9.5 5 5m0-5-5 5" /></svg></button>
-      {lang === "en" ? <a href="/tr/" lang="tr" hreflang="tr">Türkçe</a> : <a href="/" lang="en" hreflang="en">English</a>}
+    <div class="tube">
+      <nav>
+        <a href="#experience">{t.experience}</a>
+        <a href="#contact">{t.contact}</a>
+        <a href="#projects">{t.projects}</a>
+      </nav>
+        {lang === "en" ? <a href="/tr/" lang="tr" hreflang="tr">Türkçe</a> : <a href="/" lang="en" hreflang="en">English</a>}
     </div>
+    <button class="sound" type="button" hidden aria-pressed="false" data-on={t.soundOn} data-off={t.soundOff} aria-label={t.sound}><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9.5v5h3.5L12 19V5L7.5 9.5z" fill="currentColor" /><path class="waves" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11" /><path class="mute" d="m16 9.5 5 5m0-5-5 5" /></svg></button>
+    <i class="spot" aria-hidden="true"></i>
   </header>
 
   <main>
@@ -33,23 +34,6 @@ const t = ui[lang];
         <a href={links.cv[lang === "en" ? "tr" : "en"]} hreflang={lang === "en" ? "tr" : "en"}>{t.cvOther}</a>
         <a href={links.github}>GitHub</a>
       </p>
-    </section>
-
-    <Avenue lang={lang} />
-
-    <section id="github">
-      <h2>{t.more}</h2>
-      <p class="cell muted">{t.moreText}</p>
-      <ul class="repos">
-        {repos.map((r) => (
-          <li>
-            <h3><a href={r.url}>{r.name}</a></h3>
-            <p>{r.text[lang]}</p>
-            <p class="muted">{r.year} · {r.tech}</p>
-          </li>
-        ))}
-      </ul>
-      <p class="cell"><a href={`${links.github}?tab=repositories`}>{t.allRepos}</a></p>
     </section>
 
     <section id="experience">
@@ -73,6 +57,33 @@ const t = ui[lang];
       </div>
     </section>
 
+    <section id="contact">
+      <h2>{t.contact}</h2>
+      <p class="cell">{t.contactText}</p>
+      <ul class="contact">
+        <li><CopyEmail lang={lang} /></li>
+        <li><a href={links.linkedin}>LinkedIn</a></li>
+      </ul>
+    </section>
+
+    <Avenue lang={lang} />
+
+    <section id="github">
+      <h2>{t.more}</h2>
+      <p class="cell muted">{t.moreText}</p>
+      <ul class="repos">
+        {repos.map((r) => (
+          <li>
+            <h3><a href={r.url}>{r.name}</a></h3>
+            <p>{r.text[lang]}</p>
+            <p class="muted">{r.year} · {r.tech}</p>
+            {r.demo && <p><a href={r.demo}>{lang === "tr" ? "Canlı dene" : "Try it live"}</a></p>}
+          </li>
+        ))}
+      </ul>
+      <p class="cell"><a href={`${links.github}?tab=repositories`}>{t.allRepos}</a></p>
+    </section>
+
     <section>
       <h2>{t.skills}</h2>
       <dl>{skills.map(([k, v]) => <div class="row"><dt class="muted">{k[lang]}</dt><dd>{v}</dd></div>)}</dl>
@@ -81,17 +92,9 @@ const t = ui[lang];
     <section id="about">
       <h2>{t.about}</h2>
       <p class="cell">{t.aboutText}</p>
-    </section>
-
-    <section id="contact">
-      <h2>{t.contact}</h2>
-      <p class="cell">{t.contactText}</p>
-      <ul class="contact">
-        <li><CopyEmail lang={lang} /></li>
-        <li><a href={links.linkedin}>LinkedIn</a></li>
-      </ul>
       <p class="credit">3D: <a href="https://sketchfab.com/3d-models/none-f03e5ba5e81b4562958645fe27565f3a">aleksey.matveenko</a>, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY</a>{lang === "tr" ? ", uyarlandı" : ", adapted"}</p>
     </section>
+
   </main>
 </Layout>
 
