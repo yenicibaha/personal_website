@@ -156,21 +156,23 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
 
   // ---- the drive. u: -1 is the opening, 0 to 11 stand in front of a screen, 12 is the end of the road
   const count = signs.length, below = new PerspectiveCamera(), eye = new Vector3(), aim = new Vector3(), v = new Vector3(), v2 = new Vector3(), PER_FIRST = signs.length / 2, TOP = 30, up = new Vector3(0, 1, 0);
+  /** The view that fits a screen to the width of an upright phone. */
+  let closeUp = 56;
   let width = 1, height = 1, tall = false, target = -1, now = -1, speed = 0, lastS = 0, bank = 0, dip = 0, shake = 0, before = 0, alive = false, seen = -1, since = 0, ready = false, odd = false, near = -9, free = false;
-  const smooth = MathUtils.smootherstep, back = () => (tall ? 43 : 27), end = TURN + CURVE + EMPIRE - BEND;
+  const smooth = MathUtils.smootherstep, back = () => (tall ? 38 : 27), end = TURN + CURVE + EMPIRE - BEND;
   const stop = (i: number) => along(i) - back(), finish = () => end - (tall ? 235 : 178);
   /** The most a second, in steps of u: thirty metres on average. */
-  const limit = (u: number) => { const i = Math.floor(MathUtils.clamp(u, -1, count - 0.001)), a = i < 0 ? -92 : stop(i), b = i >= count - 1 ? finish() : stop(i + 1); return TOP / (b - a); };
-  const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), 0.72)); };
+  const limit = (u: number) => { const i = Math.floor(MathUtils.clamp(u, -1, count - 0.001)), a = i < 0 ? -92 : stop(i), b = i >= count - 1 ? finish() : stop(i + 1); return (tall ? TOP * 0.8 : TOP) / (b - a); };
+  const where = (u: number) => { if (u <= 0) return MathUtils.lerp(-92, stop(0), 1 + u); if (u >= count - 1) return MathUtils.lerp(stop(count - 1), finish(), u - count + 1); const i = Math.floor(u), f = u - i; return MathUtils.lerp(stop(i), stop(i + 1), MathUtils.lerp(f, MathUtils.smoothstep(f, 0.04, 0.96), tall ? 0.84 : 0.72)); };
   const put = (o: Vector3, s: number, off: number, y: number) => { const p = road(s, off); o.set(p.x, y, p.z); return p.turn; };
   function draw(dt: number) {
     const u = now, s = where(u), i = MathUtils.clamp(Math.round(u), 0, count - 1), b = big[i], hold = smooth(Math.max(0, 1 - Math.abs(u - i) * 2.05), 0, 1), last = MathUtils.smoothstep(u, count - 0.85, count), v0 = (s - lastS) / Math.max(dt, 0.001); lastS = s; onDrive(v0, dt); party.near(u - count); passing.value.set(seen, seen < 0 ? 0 : MathUtils.smoothstep(big[seen].uniforms.turn.value, 0.35, 0.85));
     put(eye, s, MathUtils.lerp(0, -b.side * (tall ? 1.6 : 2.6), hold), MathUtils.lerp(MathUtils.lerp(3.3, 2.9, hold), 2.5, last));
-    put(aim, s + MathUtils.lerp(34, 60, last), 0, MathUtils.lerp(5.0, tall ? 32 : 26.5, last)); { const p = b.face.position; v.set(p.x, b.y - (tall ? 5.6 : 2.7), p.z); if (!b.two) v.x *= tall ? 0.93 : 0.6; else v.z = -JOIN + (p.z + JOIN) * (tall ? 0.93 : 0.6); }
+    put(aim, s + MathUtils.lerp(34, 60, last), 0, MathUtils.lerp(5.0, tall ? 32 : 26.5, last)); { const p = b.face.position; v.set(p.x, b.y - (tall ? 5.6 : 2.7), p.z); if (!b.two) v.x *= tall ? 1.03 : 0.6; else v.z = -JOIN + (p.z + JOIN) * (tall ? 1.03 : 0.6); }
     { const at = PER_FIRST - 1 + 0.36, look_ = MathUtils.smoothstep(u, at - 0.24, at - 0.08) * (1 - MathUtils.smoothstep(u, at + 0.06, at + 0.24)); v2.set(...second(-KERB + 1.2, 13, 0)); aim.lerp(v2, look_ * (1 - hold) * 0.9); } // up at the companies before the turn
-    aim.lerp(v, hold * (tall ? 0.9 : 0.82));
+    aim.lerp(v, hold * (tall ? 0.96 : 0.82));
     camera.position.copy(eye); if (!still) { camera.position.y += Math.sin(time.value * 0.7) * 0.025; camera.position.x += Math.sin(time.value * 0.43) * 0.03; } camera.up.copy(up); camera.lookAt(aim);
-    camera.fov = MathUtils.lerp(tall ? 69 : 46, tall ? 74 : 60, last); camera.updateProjectionMatrix();
+    camera.fov = MathUtils.lerp(MathUtils.lerp(tall ? 69 : 46, tall ? closeUp : 46, hold), tall ? 74 : 60, last); camera.updateProjectionMatrix();
     const lead = tall ? 13.5 : MathUtils.lerp(10.8, 17.5, Math.max(hold, last)), lane = MathUtils.lerp(tall ? 1.9 : 2.6, b.side * (tall ? 2.2 : 4), hold), a = put(car.position, s + lead, MathUtils.lerp(lane, 2.4, last), 0.012);
     bank = MathUtils.damp(bank, a > 0.02 && a < 1.55 ? MathUtils.clamp(v0 * 0.0022, -0.045, 0.045) : 0, 6, dt); dip = MathUtils.damp(dip, MathUtils.clamp((v0 - before) * 0.004, -0.02, 0.02), 7, dt); before = v0; car.rotation.set(dip - shake * 0.022, -a, bank + (shake ? Math.sin(time.value * 95) * 0.0022 * shake : 0), "YXZ");
     wheels.car.value.copy(car.position); wheels.ahead.value.set(Math.sin(a), 0, -Math.cos(a));
@@ -200,7 +202,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
   }
   const run = () => { if (alive || document.hidden || !ready) return; alive = true; clock = performance.now(); requestAnimationFrame(frame); }; document.addEventListener("visibilitychange", () => { alive = false; run(); });
-  function resize() { width = canvas.clientWidth; height = canvas.clientHeight; renderer.setSize(Math.round(width * DISPLAY), Math.round(height * DISPLAY), false); tall = width / height < 1.05; camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
+  function resize() { width = canvas.clientWidth; height = canvas.clientHeight; renderer.setSize(Math.round(width * DISPLAY), Math.round(height * DISPLAY), false); tall = width / height < 1.05; closeUp = MathUtils.clamp(2 * MathUtils.RAD2DEG * Math.atan(0.273 / (width / height)), 34, 66); camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
   resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true;
   /** Milliseconds for the quickest of some pictures, waiting for the graphics card each time. */
   const bench = (u: number, ratio: number, n = 12) => { const gl = renderer.getContext(), px = new Uint8Array(4), old = now; now = u; look.size(Math.round(width * ratio), Math.round(height * ratio), "drive", Math.ceil(width * ratio * 0.5), Math.ceil(height * ratio * 0.5)); const one = () => { draw(0.016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; one(); let ms = 1e3; for (let i = 0; i < n; i++) { const t = performance.now(); one(); ms = Math.min(ms, performance.now() - t); } now = old; fit(); return +ms.toFixed(1); };

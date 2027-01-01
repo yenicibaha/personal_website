@@ -22,7 +22,9 @@ export function strokes(ctx: BaseAudioContext) {
   return buffer;
 }
 /** Turns a minute for a speed, in direct proportion: faster is always higher, slower is always lower. */
-export const revs = (v: number) => IDLE + (TOP - IDLE) * Math.min(1, v / FULL);
+/** On a phone it purrs at most: a small speaker makes high revs shrill. */
+const CALM = 2900;
+export const revs = (v: number, top = TOP) => IDLE + (top - IDLE) * Math.min(1, v / FULL);
 /** The pipes, the tin and the body, whose tones stay the same while the engine turns faster. */
 export function exhaust(ctx: BaseAudioContext, to: AudioNode) {
   const into = ctx.createGain(), cover = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(); let last: AudioNode = into;
@@ -49,13 +51,13 @@ export function voice(ctx: BaseAudioContext) {
 
 /** A phone's speaker plays nothing below some 400 Hz, where most of an engine is. What lies above is lifted and the whole made louder, without clipping. */
 export function small(ctx: BaseAudioContext, to: AudioNode) {
-  const cut = ctx.createBiquadFilter(), lift = ctx.createBiquadFilter(), body = ctx.createBiquadFilter(), loud = ctx.createGain(), round = ctx.createWaveShaper();
-  cut.type = "highpass"; cut.frequency.value = 130; lift.type = "highshelf"; lift.frequency.value = 480; lift.gain.value = 11; body.type = "peaking"; body.frequency.value = 620; body.Q.value = 0.8; body.gain.value = 7; loud.gain.value = 2.1;
-  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.22); cut.connect(lift).connect(body).connect(loud).connect(round).connect(to); return cut;
+  const cut = ctx.createBiquadFilter(), lift = ctx.createBiquadFilter(), body = ctx.createBiquadFilter(), loud = ctx.createGain(), round = ctx.createWaveShaper(), soft = ctx.createBiquadFilter(); soft.type = "lowpass"; soft.frequency.value = 1500; soft.Q.value = 0.5;
+  cut.type = "highpass"; cut.frequency.value = 130; lift.type = "highshelf"; lift.frequency.value = 480; lift.gain.value = 8; body.type = "peaking"; body.frequency.value = 620; body.Q.value = 0.8; body.gain.value = 7; loud.gain.value = 2.1;
+  round.curve = Float32Array.from({ length: 1025 }, (_, i) => Math.tanh((i / 512 - 1) * 1.5) / Math.tanh(1.5) * 0.22); cut.connect(lift).connect(body).connect(loud).connect(round).connect(soft).connect(to); return cut;
 }
 
 export function createEngine(button: HTMLButtonElement) {
-  const phone = matchMedia("(hover: none) and (pointer: coarse)").matches, OPEN = phone ? 1500 : 560; let ran = false;
+  const phone = matchMedia("(hover: none) and (pointer: coarse)").matches, OPEN = phone ? 1250 : 560, MOST = phone ? CALM : TOP, EASY = phone ? 0.25 : 1; let ran = false;
   let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, disc: AudioBufferSourceNode, wind: GainNode, hiss: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9, foot = false, blip = 0, timer = 0, loud = 0;
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
   const show = () => { const live = on && ctx?.state === "running"; button.setAttribute("aria-pressed", String(live)); button.title = live ? button.dataset.on! : button.dataset.off!; document.documentElement.classList.toggle("sounding", live); };
@@ -99,9 +101,9 @@ export function createEngine(button: HTMLButtonElement) {
     drive(speed: number, dt: number) {
       if (!ctx || ctx.state !== "running") return; loud = speed; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, held = now - soft < 1.6, back = speed < -0.6, hush = now < busy ? 0.15 : 1;
       const want = back ? 0 : Math.min(120, v); pace += (want - pace) * (1 - Math.exp(-dt / (held && v > 0.6 ? 1.2 : 0.1))); if (pace < 0.15) pace = 0;
-      const turns = Math.max(revs(pace), IDLE + (TOP - IDLE) * 0.92 * blip), high = (turns - IDLE) / (TOP - IDLE), load = Math.min(1, Math.max(foot ? 1 : 0, held ? 0 : (want - pace) / 4));
-      source.playbackRate.setTargetAtTime(turns / 30 / FIRE, now, 0.05); pipe.cover.frequency.setTargetAtTime(OPEN + high * 1500 + load * 700, now, 0.1);
-      gain.gain.setTargetAtTime((back && !blip && !held ? 0.05 : 0.22 + high * 0.07 + load * 0.05) * hush, now, 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
+      const turns = Math.max(revs(pace, MOST), IDLE + (MOST - IDLE) * 0.92 * blip), high = (turns - IDLE) / (MOST - IDLE), load = Math.min(1, Math.max(foot ? 1 : 0, held ? 0 : (want - pace) / 4));
+      source.playbackRate.setTargetAtTime(turns / 30 / FIRE, now, 0.05); pipe.cover.frequency.setTargetAtTime(OPEN + (high * 1500 + load * 700) * EASY, now, 0.1);
+      gain.gain.setTargetAtTime((back && !blip && !held ? 0.05 : 0.22 + (high * 0.07 + load * 0.05) * (phone ? -0.3 : 1)) * hush, now, 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022 * (phone ? 0 : 1), now, 0.15);
       wind.gain.setTargetAtTime(!quiet && back && !held ? (0.24 + Math.min(1, v / 45) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 45) * 1.7, now, 0.1); // a record that stops drops in pitch
     },
     /** The bar opens and closes without a sound of its own: no scratch and no sudden revs, the engine simply runs on. */

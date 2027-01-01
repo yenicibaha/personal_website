@@ -1,1 +1,0 @@
-import{$ as e}from"./cover.z4u-bhBz.js";import{t}from"./city.D2mqyY5L.js";e(t);
