@@ -15,8 +15,11 @@ const { lang } = Astro.props as { lang: Lang };
 const t = ui[lang];
 /** Full size for computers, a smaller one for phones, and a thumbnail for screens far away. Never enlarged. */
 const sharp = (src: ImageMetadata) => Promise.all([[2560, 90], [1536, 86], [512, 80]].map(async ([w, quality]) => (await getImage({ src, width: Math.min(w, src.width), format: "webp", quality })).src));
+/** What each project is built with, for the sign across the street. The first one that is not hanging anywhere yet. */
+const hung = new Set<string>();
+const built = (tech: string) => { const all = tech.split(", ").filter((w) => w.length < 12), word = all.find((w) => !hung.has(w)) ?? all[0]; hung.add(word); return word; };
 const data = {
-  signs: signs.map(({ key, project, tone, light }) => ({ key, name: project.name, tone, light })),
+  signs: signs.map(({ key, project, tone, light }) => ({ key, name: project.name, built: built(project.tech), tone, light })),
   files: { day, night, model, skin, partners: await sharp(partners), covers: await Promise.all(signs.map((s) => sharp(s.cover))), insides: await Promise.all(signs.map((s) => sharp(s.inside))) },
 };
 ---

@@ -4,7 +4,7 @@ import shops from "../data/shops.json";
 // The city, in metres. It is built street by street from boxes and from walls that wear two pictures rendered in Blender:
 // how the material looks and how its rooms glow. All lamps and screens are worked out once per corner while the page loads,
 // so a frame costs nothing extra for them.
-export interface Sign { key: string; name: string; tone: string; light: number[] }
+export interface Sign { key: string; name: string; built: string; tone: string; light: number[] }
 type P3 = [number, number, number];
 type Place = (x: number, y: number, s: number) => P3; // across the street, up, down the street -> world
 
@@ -20,6 +20,11 @@ export const spot = (i: number) => {
   const side = i % 2 ? -1 : 1, two = i >= PER, start = two ? SECOND + BLOCK * (i - PER + 1) : i * BLOCK;
   return { side, two, x: side * (KERB + 4.2), y: 15.4, s: start - 6.6, w: 21, h: 21 / 2.048, turn: side * 0.52 };
 };
+
+/** Upright letters, as in Tokyo: one to a row, numbers side by side. */
+export const upright = (word: string) => (word.replace(/[.'’]/g, (c) => (c === "." ? " " : "")).toUpperCase().match(/\d{2}|\S| /g) ?? []).filter((c, i, all) => c !== " " || !/\d{2}/.test(all[i - 1] ?? "") || !/\d{2}/.test(all[i + 1] ?? ""));
+/** How many letters high a word is. A space is half a letter. */
+export const rows = (word: string) => upright(word).reduce((n, c) => n + (c === " " ? 0.5 : 1), 0) + 0.5;
 
 interface Light { p: P3; n: P3 | null; c: number[]; a: number }
 const dot = (a: ArrayLike<number>, b: ArrayLike<number>) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -138,8 +143,11 @@ export function buildCity(signs: Sign[]) {
     for (let i = 0; i < 5; i++) { const u = -W + (w * (i + 0.5)) / 5; box(f, u - 0.04, u + 0.04, -H - 1.1, -H - 1.05, 0.9, 2, STEEL); box(f, u - 0.2, u + 0.2, -H - 1.1, -H - 0.95, 1.9, 2.2, [1, 0.9, 0.75], 2.2); }
   };
   const shine = (f: Face, w: number, h: number, c: number[], gain: number) => { const a = f(0, 0, 0.3), b = f(0, 0, 1.3); lights.push({ p: a, n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], c: c.map((q) => (q + 0.05) * gain), a: w * h }); };
-  const neon = (sign: number, x: number, y: number, s: number, h: number) => {
-    const w = h / 8, c = new Color(signs[sign].tone); B(x - w / 2 - 0.05, x + w / 2 + 0.05, y - h / 2 - 0.05, y + h / 2 + 0.05, s + 0.02, s + 0.3, DARK);
+  /** An upright sign on two arms. It hangs clear of the balconies and above the street lamps, so nothing cuts through its letters. */
+  const neon = (sign: number, word: string, side: number, s: number) => {
+    const n = rows(word), step = Math.min(1.3, 11.5 / n), h = n * step, w = step * 1.18, x = side * (KERB - 1.35 - w / 2), y = 10.4 + h / 2, c = new Color(signs[sign % signs.length].tone);
+    for (const q of [-0.32, 0.32]) B(Math.min(x, side * KERB), Math.max(x, side * KERB), y + q * h - 0.06, y + q * h + 0.06, s + 0.1, s + 0.22, STEEL);
+    B(x - w / 2 - 0.05, x + w / 2 + 0.05, y - h / 2 - 0.05, y + h / 2 + 0.05, s + 0.02, s + 0.3, DARK);
     neons.push({ sign, corners: [place(x - w / 2, y - h / 2, s), place(x + w / 2, y - h / 2, s), place(x + w / 2, y + h / 2, s), place(x - w / 2, y + h / 2, s)] });
     const a = place(x, y, s - 0.2), b = place(x, y, s - 1.2); lights.push({ p: a, n: [b[0] - a[0], b[1] - a[1], b[2] - a[2]], c: [c.r, c.g, c.b].map((q) => q * 2.2), a: 9 });
   };
@@ -169,11 +177,11 @@ export function buildCity(signs: Sign[]) {
     }
     if (random() < 0.6) steam.push(place(range(-4, 4), 0, s + range(-6, 34)));
   };
-  /** The block's own screen and two names in neon. */
+  /** The block's own screen, its name in neon and, across the street, what it is built with. */
   const project = (i: number, s: number) => {
     const { side, x, y, s: at, w, h, turn } = spot(i), f = turned(x, y, at, turn); frame(f, w, h, true); shine(f, w, h, signs[i].light, 1.7);
     for (const [q, d] of [[3, 3.2], [9, 6.6]]) for (const v of [11.4, 18.6]) B(side * (KERB + q) - 0.14, side * (KERB + q) + 0.14, v, v + 0.28, s - d, s + 0.6, STEEL);
-    neon(i, side * (KERB - 0.85), 14.5, s + 19, 9.5); neon((i + 7) % signs.length, -side * (KERB - 0.85), 12.5, s + 1, 8);
+    neon(i, signs[i].name, side, s + 33); neon(i + signs.length, signs[i].built, -side, s + 1);
   };
   const sideOf = (i: number) => (i % 2 ? -1 : 1);
 

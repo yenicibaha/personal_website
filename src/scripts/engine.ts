@@ -73,8 +73,6 @@ export function createEngine(button: HTMLButtonElement) {
   addEventListener("pageshow", (e) => { if (e.persisted) back(); });
   try { if (on && sessionStorage.getItem(KEY)) wake(); } catch {} // came back from a project: it was playing before
   addEventListener("pagehide", () => { try { ctx && on ? sessionStorage.setItem(KEY, "1") : sessionStorage.removeItem(KEY); } catch {} });
-  /** 0 while the bar moves, then back to 1. */
-  const quietly = (now: number) => Math.min(1, Math.max(0, (now - soft - 1.05) / 0.9));
   /** One stroke of the hand: the pitch leaps up and falls back, or the other way round. */
   const stroke = (back: boolean, power: number) => {
     const at = ctx!.currentTime, s = ctx!.createBufferSource(), g = ctx!.createGain(), band = ctx!.createBiquadFilter(), long = 0.17 - power * 0.05; s.buffer = aah; band.type = "bandpass"; band.Q.value = 0.8; band.frequency.setValueAtTime(back ? 2200 : 900, at); band.frequency.exponentialRampToValueAtTime(back ? 700 : 2600, at + long);
@@ -85,15 +83,15 @@ export function createEngine(button: HTMLButtonElement) {
   return {
     /** Metres a second, negative when going back. A standing car idles. */
     drive(speed: number, dt: number) {
-      if (!ctx || ctx.state !== "running") return; loud = speed; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, ease = quietly(now), back = speed < -0.6, hush = (now < busy ? 0.15 : 1) * ease;
-      const want = back ? 0 : Math.min(120, v); pace += (want - pace) * (1 - Math.exp(-dt / 0.1)); if (pace < 0.15) pace = 0;
-      const turns = Math.max(revs(pace), IDLE + (TOP - IDLE) * 0.92 * blip), high = (turns - IDLE) / (TOP - IDLE), load = Math.min(1, Math.max(foot ? 1 : 0, (want - pace) / 4));
+      if (!ctx || ctx.state !== "running") return; loud = speed; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, held = now - soft < 1.6, back = speed < -0.6, hush = now < busy ? 0.15 : 1;
+      const want = back ? 0 : Math.min(120, v); pace += (want - pace) * (1 - Math.exp(-dt / (held && v > 0.6 ? 1.2 : 0.1))); if (pace < 0.15) pace = 0;
+      const turns = Math.max(revs(pace), IDLE + (TOP - IDLE) * 0.92 * blip), high = (turns - IDLE) / (TOP - IDLE), load = Math.min(1, Math.max(foot ? 1 : 0, held ? 0 : (want - pace) / 4));
       source.playbackRate.setTargetAtTime(turns / 30 / FIRE, now, 0.05); pipe.cover.frequency.setTargetAtTime(560 + high * 1500 + load * 700, now, 0.1);
-      gain.gain.setTargetAtTime((back && !blip ? 0.05 : 0.22 + high * 0.07 + load * 0.05) * hush, now, ease < 0.01 ? 0.02 : 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
-      wind.gain.setTargetAtTime(!quiet && back ? (0.24 + Math.min(1, v / 45) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 45) * 1.7, now, 0.1); // a record that stops drops in pitch
+      gain.gain.setTargetAtTime((back && !blip && !held ? 0.05 : 0.22 + high * 0.07 + load * 0.05) * hush, now, 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
+      wind.gain.setTargetAtTime(!quiet && back && !held ? (0.24 + Math.min(1, v / 45) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 45) * 1.7, now, 0.1); // a record that stops drops in pitch
     },
-    /** Not a sound for a moment: the bar opens and closes in silence, then the engine fades back in. */
-    hush() { if (!ctx) return; soft = ctx.currentTime; for (const g of [gain, wind]) { g.gain.cancelScheduledValues(soft); g.gain.setTargetAtTime(0, soft, 0.02); } },
+    /** The bar opens and closes without a sound of its own: no scratch and no sudden revs, the engine simply runs on. */
+    hush() { if (ctx) soft = ctx.currentTime; },
     /** A foot on the gas while the clutch is pressed: the engine revs up and falls back, the car stays where it is. */
     rev(down: boolean) {
       foot = down; if (timer) return; let at = performance.now();
@@ -103,7 +101,7 @@ export function createEngine(button: HTMLButtonElement) {
     /** How far the page has just moved. Two quick changes of direction in a row are a scratch. */
     scroll(by: number) {
       const at = performance.now() / 1000, d = Math.sign(by), pace = Math.abs(by) / Math.max(0.008, at - moved); moved = at; if (!d || Math.abs(by) < 3) return;
-      if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && ctx?.state === "running" && ctx.currentTime - soft > 1.95) stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
+      if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && ctx?.state === "running" && ctx.currentTime - soft > 1.6) stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
     },
     get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, turns: ctx ? Math.round(source.playbackRate.value * FIRE * 30) : 0, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
   };

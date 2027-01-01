@@ -26,19 +26,17 @@ export const ui = {
   en: {
     title: "Baha Yenici",
     role: "Computer Engineering student, mobile and full-stack developer",
-    about: "About Baha Yenici",
-    aboutText:
-      "Baha Yenici is a Computer Engineering student at Eastern Mediterranean University and a software developer, expecting to graduate in June 2027. Baha builds mobile apps with Flutter, websites with React and Node.js, and AI tools with Python. Baha is also co-founder of the CyprusGO and Zeytin apps.",
     description:
       "I am a fourth-year Computer Engineering student who loves solving problems. I am always open to learning new things, and I build apps with Flutter, React, Node.js and Python.",
     intro:
       "I am a 4th-year Computer Engineering student at Eastern Mediterranean University. I build mobile, web and AI products, and I am co-founder and technical lead of CyprusGO and Zeytin.",
     looking: "I am looking for a long-term software engineering internship. Izmir / Famagusta.",
-    cv: "Download CV",
-    cvOther: "CV in Turkish",
+    cv: "View CV",
+    down: "Scroll down",
+    downKeys: "or hold W",
     projects: "Projects",
     more: "More on GitHub",
-    moreText: "Smaller and earlier projects. Each one has a README.",
+    moreText: "Smaller and earlier projects.",
     allRepos: "All repositories",
     experience: "Experience",
     skills: "Skills",
@@ -57,19 +55,17 @@ export const ui = {
   tr: {
     title: "Baha Yenici",
     role: "Bilgisayar mühendisi adayı, mobil ve full-stack geliştirici",
-    about: "Baha Yenici kimdir?",
-    aboutText:
-      "Baha Yenici, Doğu Akdeniz Üniversitesi Bilgisayar Mühendisliği bölümünde okuyan bir bilgisayar mühendisi adayı ve yazılım geliştiricidir. Haziran 2027'de mezun olmayı planlıyor. Flutter ile mobil uygulamalar, React ve Node.js ile web siteleri, Python ile yapay zekâ araçları geliştiriyor. CyprusGO ve Zeytin uygulamalarının kurucu ortağıdır.",
     description:
       "Problemlere çözüm üretmeyi seven bir Bilgisayar Mühendisliği dördüncü sınıf öğrencisiyim. Kendimi her alanda geliştirmeye açık biriyim ve yeni şeyler öğrenmeyi seviyorum.",
     intro:
       "Doğu Akdeniz Üniversitesi'nde 4. sınıf Bilgisayar Mühendisliği öğrencisiyim. Mobil, web ve yapay zekâ ürünleri geliştiriyorum. CyprusGO ve Zeytin'in kurucu ortağı ve teknik lideriyim.",
     looking: "Uzun dönem yazılım mühendisliği stajı arıyorum. İzmir / Gazimağusa.",
-    cv: "CV'yi indir",
-    cvOther: "İngilizce CV",
+    cv: "CV'yi incele",
+    down: "Aşağı kaydır",
+    downKeys: "ya da W tuşuna basılı tut",
     projects: "Projeler",
     more: "GitHub'daki diğer projeler",
-    moreText: "Daha küçük ve eski projelerim. Hepsinin bir README dosyası var.",
+    moreText: "Daha küçük ve eski projelerim.",
     allRepos: "Tüm repolar",
     experience: "Deneyim",
     skills: "Beceriler",
@@ -317,8 +313,8 @@ export const jobs: Job[] = [
   {
     company: "Zeytin", url: zeytinUrl, role: lead, from: "11/2026",
     text: {
-      en: "I lead the product and the technical work: scope, priorities and releases. I build the Flutter app and the Firebase backend with reservations, QR pickup and security rules.",
-      tr: "Ürün kapsamını, öncelikleri ve yayın sürecini yönetiyorum. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: rezervasyon, QR ile teslim ve güvenlik kuralları.",
+      en: "I lead the product and the technical work: scope, priorities and releases. I build the Flutter app and the Firebase backend: customers reserve a surprise bag and pick it up by showing a QR code that the shop scans, and database rules keep everyone's data protected.",
+      tr: "Ürün kapsamını, öncelikleri ve yayın sürecini yönetiyorum. Flutter uygulamasını ve Firebase altyapısını geliştiriyorum: müşteri sürpriz paketini uygulamadan ayırtıyor, dükkânda QR kodunu okutup teslim alıyor; veritabanı kuralları da kullanıcı verilerini yetkisiz erişime karşı koruyor.",
     },
   },
   {

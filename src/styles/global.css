@@ -145,3 +145,11 @@ h3 { font-size: 18px; line-height: 1.4; }
 .city body { padding-bottom: 100svh; overflow-x: clip; }
 .city { --sheet: rgb(8 7 18 / 0.86); --gap: 34vh; }
 @media (max-width: 700px) { .city .intro::before { inset: 4% -4% 14%; background: linear-gradient(transparent, rgb(7 5 18 / 0.8) 14% 84%, transparent); } }
+
+/* Says what to do first. */
+.intro .down { display: flex; flex-direction: column; align-items: center; gap: 6px; margin-top: 34px; font-weight: 600; }
+.down svg { animation: down 1.6s ease-in-out infinite; }
+@keyframes down { 0%, 100% { transform: none; } 50% { transform: translateY(7px); } }
+@media not all and (hover: hover) { .down .keys { display: none; } }
+@media (prefers-reduced-motion: reduce) { .down svg { animation: none; } .down .keys { display: none; } }
+.city .intro .down { margin-top: auto; padding-bottom: 20px; }

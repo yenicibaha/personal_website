@@ -5,7 +5,7 @@ import {
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createLook, createPace } from "./look";
 import { createParty } from "./party";
-import { BLOCK, buildCity, EMPIRE, first, JOIN, KERB, second, SECOND, spot, type Sign } from "./street";
+import { BLOCK, buildCity, EMPIRE, first, JOIN, KERB, second, SECOND, spot, rows, upright, type Sign } from "./street";
 
 // The drive: down one avenue, right at the crossing, down the next one to the Empire State Building. Everything is drawn
 // live, so the car moves exactly as far as the page does.
@@ -71,11 +71,14 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   });
   const paper = (w: number, h: number, paint: (k: CanvasRenderingContext2D) => void) => { const c = document.createElement("canvas"); c.width = w; c.height = h; paint(c.getContext("2d")!); const t = new CanvasTexture(c); t.colorSpace = SRGBColorSpace; t.anisotropy = 8; return t; };
   const lamp = (map: Texture, gain: number, more = {}) => new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} void main(){ vec3 c = texture2D(map, u).rgb; gl_FragColor = vec4(haze(c*${gain.toFixed(2)} + c*c*${(gain * 1.6).toFixed(2)}, d*.6), 1.); }`, ...more });
-  const names = paper(1536, 1024, (k) => signs.forEach(({ name, tone }, i) => { // upright letters, as in Tokyo
-    const all = [...name.toLocaleUpperCase("tr")], step = Math.min(100, 940 / all.length); k.save(); k.translate(i * 128, 0); k.beginPath(); k.rect(0, 0, 128, 1024); k.clip(); k.fillStyle = "#040407"; k.fillRect(0, 0, 128, 1024); k.strokeStyle = k.shadowColor = tone; k.shadowBlur = 14; k.lineWidth = 6; k.strokeRect(12, 12, 104, 1000);
-    k.textAlign = "center"; k.textBaseline = "middle"; k.font = `700 ${step * 0.86}px "Helvetica Neue", Helvetica, Arial, sans-serif`; k.fillStyle = tone; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.shadowBlur = 0; k.globalAlpha = 0.55; k.fillStyle = "#fff"; all.forEach((c, j) => k.fillText(c, 64, 514 + (j - (all.length - 1) / 2) * step)); k.restore();
+  // One strip for every upright sign: first the names, then what each project is built with.
+  const words = [...signs.map((q) => q.name), ...signs.map((q) => q.built)], row = phone ? 74 : 148, strip = Math.round(row * 1.18), high = Math.ceil(Math.max(...words.map(rows)) * row);
+  const names = paper(strip * words.length, high, (k) => words.forEach((word, i) => {
+    const h = rows(word) * row, q = row / 100, tone = signs[i % signs.length].tone; k.save(); k.translate(i * strip, high - h); k.beginPath(); k.rect(0, 0, strip, h); k.clip(); k.fillStyle = "#040407"; k.fillRect(0, 0, strip, h); k.strokeStyle = k.shadowColor = tone; k.shadowBlur = 11 * q; k.lineWidth = 5 * q; k.strokeRect(8 * q, 8 * q, strip - 16 * q, h - 16 * q);
+    k.textAlign = "center"; k.textBaseline = "middle"; k.font = `700 ${80 * q}px "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    for (const white of [false, true]) { k.fillStyle = white ? "#fff" : tone; k.globalAlpha = white ? 0.55 : 1; if (white) k.shadowBlur = 0; let y = 0.25 * row; for (const c of upright(word)) { if (c !== " ") k.fillText(c, strip / 2, y + row * 0.54, strip * 0.72); y += (c === " " ? 0.5 : 1) * row; } } k.restore();
   }));
-  city.add(new Mesh(quads(neons, (i) => [i / 12, 0, 1 / 12, 1]), lamp(names, 0.8)));
+  city.add(new Mesh(quads(neons, (i) => [i / words.length, 0, 1 / words.length, (rows(words[i]) * row) / high]), lamp(names, 0.8)));
   // The companies, on the screen that faces the first avenue.
   { const map = await fetchPicture(files.partners[phone ? 1 : 0]), m = new Mesh(new PlaneGeometry(22, 22 / 2.048), new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} ${SCREEN} void main(){ gl_FragColor = vec4(haze(led(texture2D(map, u).rgb, u*vec2(280., 136.7), d)*.86, d*.5), 1.); }` })); m.position.set(...second(-KERB + 1.2, 15, 0)); city.add(m); }
 
