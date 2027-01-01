@@ -19,6 +19,7 @@ const house = { name: tr ? "APP ARTMAN" : "APP ARTMENT", keys: flats.map((f) => 
 </div>
 
 <script>
+  import { createPedal } from "../scripts/pedal";
   const canvas = document.querySelector<HTMLCanvasElement>(".road")!, bar = document.querySelector<HTMLElement>(".arrive")!;
   const door = bar.querySelector("a")!, root = document.documentElement, still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const label = door.textContent!, WAIT = 3;
@@ -63,6 +64,7 @@ const house = { name: tr ? "APP ARTMAN" : "APP ARTMENT", keys: flats.map((f) => 
       addEventListener("scroll", () => { ride(); road!.drive(scrollY); if (root.scrollHeight - innerHeight - scrollY > 4) arrive(false); }, { passive: true });
       addEventListener("resize", () => { if (innerWidth !== wide || matchMedia("(hover: hover)").matches) { wide = innerWidth; road!.resize(); } });
       new ResizeObserver(road.measure).observe(document.body);
+      if (!still) createPedal({ top: () => 1300, onStart: () => (jumped = false) });
       canvas.classList.add("ready");
     } catch {} // Without WebGL the sky alone stays behind the page.
   };
