@@ -1,6 +1,6 @@
 import {
-  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DirectionalLight, Group, HemisphereLight, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
-  PerspectiveCamera, PlaneGeometry, PMREMGenerator, Scene, ShaderMaterial, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material,
+  BoxGeometry, BufferAttribute, BufferGeometry, CanvasTexture, Color, DataTexture, DirectionalLight, Group, HemisphereLight, LinearFilter, LinearMipmapLinearFilter, MathUtils, Matrix4, Mesh, MeshBasicMaterial, MeshStandardMaterial,
+  PerspectiveCamera, PlaneGeometry, PMREMGenerator, RedFormat, RepeatWrapping, Scene, ShaderMaterial, SRGBColorSpace, Texture, Vector3, WebGLRenderer, type Material,
 } from "three";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { createLook, createPace } from "./look";
@@ -15,8 +15,10 @@ interface Options { canvas: HTMLCanvasElement; signs: Sign[]; files: Files; stil
 const BEND = 13, CURVE = (Math.PI * BEND) / 2, TURN = JOIN - BEND; // the right turn: its radius, its length, where it starts
 const HAZE = `vec3 haze(vec3 c, float d){ float k = smoothstep(30., 620., d)*.9; return mix(c, vec3(.088,.050,.135), k); }`;
 const VARY = "varying vec3 w; varying float d;", WORLD = "vec4 q = modelMatrix * vec4(position, 1.); w = q.xyz; vec4 e = viewMatrix * q; d = length(e.xyz); gl_Position = projectionMatrix * e;";
-const NOISE = `float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
-  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return mix(mix(hash(i), hash(i + vec2(1.,0.)), f.x), mix(hash(i + vec2(0.,1.)), hash(i + 1.), f.x), f.y); }`;
+/** Even noise, made once. Reading it costs a fraction of working it out for every pixel. */
+const dust = (() => { let seed = 7; const t = new DataTexture(Uint8Array.from({ length: 65536 }, () => ((seed = (seed * 16807) % 2147483647) / 2147483647) * 256), 256, 256, RedFormat); t.wrapS = t.wrapT = RepeatWrapping; t.minFilter = t.magFilter = LinearFilter; t.needsUpdate = true; return { value: t }; })();
+const NOISE = `uniform sampler2D dust; float hash(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x*p.y); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3. - 2.*f); return texture2D(dust, (i + f + .5)/256.).r; }`;
 
 /** Where the road is after `s` metres, `off` to the right of its middle. */
 function road(s: number, off = 0) {
@@ -48,7 +50,7 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   const wall = new ShaderMaterial({ uniforms: { day: { value: day }, night: { value: night } }, vertexColors: true,
     vertexShader: `varying vec2 u; varying vec3 c; ${VARY} void main(){ u = uv; c = color; ${WORLD} }`,
     fragmentShader: `uniform sampler2D day, night; varying vec2 u; varying vec3 c; ${VARY} ${HAZE} void main(){ vec3 lit = texture2D(night, u).rgb; gl_FragColor = vec4(haze(texture2D(day, u).rgb*c + lit*.72 + lit*lit*.55, d), 1.); }` });
-  const plain = new ShaderMaterial({ vertexColors: true, vertexShader: `varying vec3 c; ${VARY} void main(){ c = color; ${WORLD} }`,
+  const plain = new ShaderMaterial({ uniforms: { dust }, vertexColors: true, vertexShader: `varying vec3 c; ${VARY} void main(){ c = color; ${WORLD} }`,
     fragmentShader: `varying vec3 c; ${VARY} ${HAZE} ${NOISE} void main(){ vec3 k = c*(.84 + .32*noise(w.xz*1.7 + w.y*2.3));
       if (w.y > .155 && w.y < .165) { vec2 g = w.xz/1.5, f = fwidth(g), q = abs(fract(g) - .5)/max(f, vec2(1e-4)); float joint = min(1., min(abs(.5/f.x - q.x), abs(.5/f.y - q.y))); vec2 tile = floor(g + .0); k *= (.78 + .4*hash(tile))*mix(1., .55 + .45*joint, 1. - smoothstep(.15, .6, max(f.x, f.y))); } // paving
       gl_FragColor = vec4(haze(k, d), 1.); }` });
@@ -78,18 +80,18 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
   { const map = await fetchPicture(files.partners[phone ? 1 : 0]), m = new Mesh(new PlaneGeometry(22, 22 / 2.048), new ShaderMaterial({ uniforms: { map: { value: map } }, vertexShader: `varying vec2 u; ${VARY} void main(){ u = uv; ${WORLD} }`, fragmentShader: `uniform sampler2D map; varying vec2 u; ${VARY} ${HAZE} ${SCREEN} void main(){ gl_FragColor = vec4(haze(led(texture2D(map, u).rgb, u*vec2(280., 136.7), d)*.86, d*.5), 1.); }` })); m.position.set(...second(-KERB + 1.2, 15, 0)); city.add(m); }
 
   // ---- steam from the manholes
-  const puff = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time }, vertexShader: `varying vec2 u; varying float n; ${VARY} void main(){ u = uv; vec4 q = modelMatrix*vec4(0., 0., 0., 1.); n = q.x + q.z; w = q.xyz; vec4 e = viewMatrix*q; e.xy += position.xy; d = length(e.xyz); gl_Position = projectionMatrix*e; }`,
+  const puff = new ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { time, dust }, vertexShader: `varying vec2 u; varying float n; ${VARY} void main(){ u = uv; vec4 q = modelMatrix*vec4(0., 0., 0., 1.); n = q.x + q.z; w = q.xyz; vec4 e = viewMatrix*q; e.xy += position.xy; d = length(e.xyz); gl_Position = projectionMatrix*e; }`,
     fragmentShader: `uniform float time; varying vec2 u; varying float n; ${VARY} ${NOISE} void main(){ vec2 p = vec2(u.x*3., u.y*3.6 - time*.55) + n; float f = noise(p + noise(p*1.7)*.8)*.6 + noise(p*2.6)*.4, wide = .10 + .36*u.y; float a = smoothstep(.3, .85, f)*smoothstep(wide, wide*.2, abs(u.x - .5))*smoothstep(0., .08, u.y)*smoothstep(1., .35, u.y); gl_FragColor = vec4(.40,.33,.42, a*.42*smoothstep(4., 14., d)); }` });
   for (const p of steam) { const m = new Mesh(new PlaneGeometry(5, 7).translate(0, 3.5, 0), puff); m.position.set(p[0], 0, p[2]); m.renderOrder = 4; m.layers.set(1); scene.add(m); } camera.layers.enable(1);
 
   // ---- the wet road. The city is drawn once more from below it; puddles show that picture sharply, the rough asphalt blurs it.
   const wheels = { car: { value: new Vector3() }, ahead: { value: new Vector3(0, 0, -1) } }, project = { value: new Matrix4() };
-  const floor = new Mesh(ground(), new ShaderMaterial({ vertexColors: true, uniforms: { wet: { value: look.wet.texture }, project, ...wheels },
+  const floor = new Mesh(ground(), new ShaderMaterial({ vertexColors: true, uniforms: { dust, wet: { value: look.wet.texture }, project, ...wheels },
     vertexShader: `attribute vec3 street; uniform mat4 project; varying vec3 c, at; varying vec4 r; ${VARY} void main(){ c = color; at = street; ${WORLD} r = project*q; }`,
     fragmentShader: `uniform sampler2D wet; uniform vec3 car, ahead; varying vec3 c, at; varying vec4 r; ${VARY} ${HAZE} ${NOISE}
       float band(float v, float half_){ float f = fwidth(v) + 1e-4; return 1. - smoothstep(half_ - f*.5, half_ + f*.5, abs(v)); }
       void main(){
-        float soft = noise(w.xz*vec2(.17))*.55 + noise(w.xz*.43 + 7.)*.3 + noise(w.xz*1.3)*.15, pool = smoothstep(.44, .58, soft), near = 1. - smoothstep(20., 60., d);
+        float soft = noise(w.xz*vec2(.17))*.55 + noise(w.xz*.43 + 7.)*.3 + noise(w.xz*1.3)*.15, pool = smoothstep(.42, .56, soft), near = 1. - smoothstep(20., 60., d);
         float grain = mix(.5, noise(w.xz*34.), near); vec2 bump = (vec2(noise(w.xz*5.), noise(w.xz*5. + 31.)) - .5)*mix(1., .10, pool);
         float z = mod(at.y - at.z*${SECOND.toFixed(1)}, ${BLOCK.toFixed(1)}), x = at.x, cross_ = at.z > .5 ? step(12., at.y) : step(at.y, ${(JOIN - 14).toFixed(1)}), on = cross_*step(at.y, ${(EMPIRE - 40).toFixed(1)});
         float zebra = band(z - ${(BLOCK - 5.8).toFixed(1)}, 1.6)*step(.48, fract((x + 6.6)/1.15 + .5))*step(abs(x), 6.8), stop_ = band(z - ${(BLOCK - 8.7).toFixed(1)}, .2)*step(abs(x), 6.9);
@@ -105,11 +107,12 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
         vec3 seen = textureLod(wet, v, lod).rgb; if (pool < .98) seen = mix(seen, (textureLod(wet, v + vec2(0., .03), lod).rgb + textureLod(wet, v - vec2(0., .03), lod).rgb + textureLod(wet, v + vec2(0., .075), lod + .4).rgb + textureLod(wet, v - vec2(0., .075), lod + .4).rgb)*.25, .75*(1. - pool)); // rough asphalt draws lights out
         float give = mix(.5, 1., pool)*mix(fres, min(1., fres*1.5 + .05), .7)*(1. - paint*.55);
         gl_FragColor = vec4(haze(body + min(seen, 6.)*give*(1. - under*.6), d*.8), 1.);
-      }` })); floor.layers.set(1); scene.add(floor);
+      }` })); floor.layers.set(1); floor.renderOrder = 5; scene.add(floor); // after what stands on it, so that nothing is worked out twice
 
-  const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthWrite: false, depthTest: false, uniforms: { back: { value: new Matrix4() } }, vertexShader: "uniform mat4 back; varying vec3 v; void main(){ vec4 q = back*vec4(position.xy, 1., 1.); v = q.xyz/q.w; gl_Position = vec4(position.xy, 1., 1.); }",
+  const sky = new Mesh(new PlaneGeometry(2, 2), new ShaderMaterial({ depthWrite: false, uniforms: { dust, back: { value: new Matrix4() } }, vertexShader: "uniform mat4 back; varying vec3 v; void main(){ vec4 q = back*vec4(position.xy, 1., 1.); v = q.xyz/q.w; gl_Position = vec4(position.xy, 1., 1.); }",
     fragmentShader: `varying vec3 v; ${NOISE} void main(){ vec3 n = normalize(v); float y = abs(n.y); vec3 c = mix(vec3(.105,.058,.150), vec3(.040,.032,.125), smoothstep(0., .22, y)); c = mix(c, vec3(.006,.011,.045), smoothstep(.2, .8, y));
-      vec2 p = n.xz/(y + .25)*3.; c += vec3(.05,.03,.06)*smoothstep(.45, .85, noise(p)*.6 + noise(p*2.3)*.4)*smoothstep(.05, .4, y)*(1. - y); gl_FragColor = vec4(c, 1.); }` })); sky.renderOrder = -10; sky.frustumCulled = false; scene.add(sky);
+      vec2 p = n.xz/(y + .25)*3.; c += vec3(.05,.03,.06)*smoothstep(.45, .85, noise(p)*.6 + noise(p*2.3)*.4)*smoothstep(.05, .4, y)*(1. - y); gl_FragColor = vec4(c, 1.); }` })); sky.renderOrder = 9; // behind everything, so drawn last
+  sky.frustumCulled = false; scene.add(sky);
 
   // ---- the Beetle, with the street mirrored in its paint
   const car = new Group(); scene.add(car); car.scale.setScalar(1.75); beetle.scene.rotation.y = Math.PI; car.add(beetle.scene); skin.flipY = false;
@@ -173,29 +176,33 @@ export async function createAvenue({ canvas, signs, files, still, onDraw, onDriv
     look.draw(scene, camera, time.value); onDraw(u);
     return hold > 0.55 ? i : -1;
   }
-  const pace = createPace(0.7, phone ? 1.5 : 1.35, Math.min(devicePixelRatio, 2), () => fit());
+  let DISPLAY = Math.min(devicePixelRatio, phone ? 2.5 : 2); const pace = createPace(0.7, phone ? 1.5 : 1.3, Math.min(DISPLAY, 1.6), () => fit());
   /** Every pixel of the display while the car stands in front of a screen, unless the device needs too long for that. */
   let fine = false, able = true, slow = 0, stood = 0;
-  function fit() { const k = fine ? Math.max(pace.ratio, Math.min(devicePixelRatio, phone ? 2.5 : 2)) : pace.ratio, w = Math.round(width * k), h = Math.round(height * k); renderer.setSize(w, h, false); look.size(w, h); }
-  let clock = 0, timer = 0;
+  /** A device that is busy or weak gets a smaller canvas too, once and for good. */
+  function fit() { if (pace.ratio < 0.95 && DISPLAY > 1.5) { DISPLAY = 1.5; able = fine = false; renderer.setSize(Math.round(width * DISPLAY), Math.round(height * DISPLAY), false); } const k = fine ? DISPLAY : pace.ratio, m = pace.ratio * 0.5; look.size(Math.round(width * k), Math.round(height * k), fine ? "rest" : "drive", Math.ceil(width * m), Math.ceil(height * m)); }
+  let clock = 0, timer = 0, beat = 0, went = 0;
   /** Pulls the car towards where the page is, gathering speed and slowing down like something with weight. */
   function follow(dt: number) { if (still) { now = target; return; } const was = now, k = 9, x = now - target, e = Math.exp(-k * dt), t = (speed + k * x) * dt; speed = (speed - k * t) * e; now = target + (x + t) * e; const most = free ? 99 : limit(was) * Math.max(1.1, Math.abs(target - was) / 2.6); if (Math.abs(now - was) > most * dt) { now = was + Math.sign(now - was) * most * dt; speed = Math.sign(now - was) * most; } if (Math.abs(now - target) < 1e-4 && Math.abs(speed) < 1e-3) { now = target; speed = 0; } }
   function frame(ms: number) {
-    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on; odd = !odd; if (idle && odd && !still) return; // standing still, half the frames are enough
-    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; stood = idle ? stood + 1 : 0; { const f = able && stood > 9; if (f !== fine) { fine = f; slow = 0; fit(); } else if (fine && stood > 14 && ms - clock < 200) { slow = slow * 0.9 + (ms - clock) * 0.1; if (stood > 50 && slow > 46) { able = false; } } } if (!idle) pace.tick(ms - clock); clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
+    if (!alive) return; requestAnimationFrame(frame); const dt = Math.min(0.05, (ms - clock) / 1000 || 0.016), idle = now === target && !party.on; odd = !odd; if (idle && !still && (stood < 200 ? odd : ++beat % 4)) return; // standing still, fewer pictures are enough
+    if (still && idle && timer > 3) return; timer = idle ? timer + 1 : 0; stood = idle ? stood + 1 : 0; { const f = able && stood > 9; if (f !== fine) { fine = f; slow = 0; fit(); } else if (fine && stood > 14 && ms - clock < 200) { slow = slow * 0.9 + (ms - clock) * 0.1; if (stood > 50 && stood < 190 && slow > 46) { able = false; } } } if (!idle && ++went > 2) pace.tick(ms - clock); if (idle) went = 0; clock = ms; time.value += dt; follow(dt); party.tick(dt, time.value, height * pace.ratio); const q = Math.round(now); if (q !== near) { near = q; void pictures(); }
     const at = draw(dt); if (at !== seen) { if (seen >= 0) big[seen].uniforms.turn.value = 0; seen = at; since = 0; }
     if (at >= 0 && !still) { since += dt; const t = since % 9; big[at].uniforms.turn.value = (MathUtils.clamp((t - 2.4) / 1.1, 0, 1) - MathUtils.clamp((t - 7.6) / 1.1, 0, 1)) * 1.2; }
   }
   const run = () => { if (alive || document.hidden || !ready) return; alive = true; clock = performance.now(); requestAnimationFrame(frame); }; document.addEventListener("visibilitychange", () => { alive = false; run(); });
-  function resize() { width = canvas.clientWidth; height = canvas.clientHeight; tall = width / height < 1.05; camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
-  resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true; void atlas().then(pictures);
+  function resize() { width = canvas.clientWidth; height = canvas.clientHeight; renderer.setSize(Math.round(width * DISPLAY), Math.round(height * DISPLAY), false); tall = width / height < 1.05; camera.aspect = width / height; fit(); timer = 0; if (ready) draw(0.016); }
+  resize(); await renderer.compileAsync(scene, camera).catch(() => {}); ready = true;
+  /** Milliseconds for the quickest of some pictures, waiting for the graphics card each time. */
+  const bench = (u: number, ratio: number, n = 12) => { const gl = renderer.getContext(), px = new Uint8Array(4), old = now; now = u; look.size(Math.round(width * ratio), Math.round(height * ratio), "drive", Math.ceil(width * ratio * 0.5), Math.ceil(height * ratio * 0.5)); const one = () => { draw(0.016); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; one(); let ms = 1e3; for (let i = 0; i < n; i++) { const t = performance.now(); one(); ms = Math.min(ms, performance.now() - t); } now = old; fit(); return +ms.toFixed(1); };
+  if (!still) pace.guess(bench(0, pace.ratio, 4)); void atlas().then(pictures);
   return {
     /** `now` skips the ride. */
     to(u: number, jump = false) { target = u; if (jump) { now = u; speed = 0; lastS = where(u); } timer = 0; run(); },
     corners(i: number) { const { face, w, h } = big[i]; face.updateMatrixWorld(); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([x, y]) => { v.set((x * w) / 2, (y * h) / 2, 0).applyMatrix4(face.matrixWorld).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }); },
     /** Where the Empire State Building stands on the page, and its surprise. */
     tower: () => [[-14, 4], [-14, 139], [-4, 165], [-2, 212], [2, 212], [4, 165], [14, 139], [14, 4]].map(([x, y]) => { v.set(...second(x, y, EMPIRE - 5)).project(camera); return { x: ((v.x + 1) / 2) * width, y: ((1 - v.y) / 2) * height }; }),
-    limit, /** Lifts the speed limit, for winding back. */ free(yes: boolean) { free = yes; },
+    bench, limit, /** Lifts the speed limit, for winding back. */ free(yes: boolean) { free = yes; },
     celebrate() { party.start(); timer = 0; run(); },
     resize, info: () => ({ calls: renderer.info.render.calls, triangles: renderer.info.render.triangles, ratio: pace.ratio, party: party.on, held: [...held.keys()].join(" "), now, target, seen }),
   };

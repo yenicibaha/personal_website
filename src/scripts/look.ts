@@ -1,9 +1,13 @@
-import { AdditiveBlending, HalfFloatType, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type WebGLRenderer } from "three";
+import { AdditiveBlending, HalfFloatType, RGBFormat, UnsignedInt101111Type, LinearFilter, LinearMipmapLinearFilter, Mesh, NoBlending, OrthographicCamera, PlaneGeometry, Scene, ShaderMaterial, Vector2, WebGLRenderTarget, type Camera, type WebGLRenderer } from "three";
 
 /** Draws the scene in high dynamic range, lets bright things bleed into the picture as they do in a lens, and tones it for the screen. */
 export function createLook(renderer: WebGLRenderer) {
-  const full = new WebGLRenderTarget(4, 4, { type: HalfFloatType, samples: 4 }), wet = new WebGLRenderTarget(4, 4, { type: HalfFloatType, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
-  const steps = Array.from({ length: 5 }, () => new WebGLRenderTarget(4, 4, { type: HalfFloatType, depthBuffer: false }));
+  // Eleven bits a colour and no transparency: half the memory to move, and no difference to see.
+  const small = renderer.extensions.has("EXT_color_buffer_float") ? { type: UnsignedInt101111Type, format: RGBFormat } : { type: HalfFloatType };
+  const wet = new WebGLRenderTarget(4, 4, { ...small, generateMipmaps: true, minFilter: LinearMipmapLinearFilter, magFilter: LinearFilter });
+  // One set for the drive and a sharper one for standing still. Both are kept, so that changing between them costs nothing.
+  const set = (samples: number) => ({ full: new WebGLRenderTarget(4, 4, { ...small, samples }), steps: Array.from({ length: 4 }, () => new WebGLRenderTarget(4, 4, { ...small, depthBuffer: false })) });
+  const sets = { drive: set(2), rest: set(2) }; let { full, steps } = sets.drive;
   const flat = new Scene(), eye = new OrthographicCamera(-1, 1, 1, -1, 0, 1), sheet = new Mesh(new PlaneGeometry(2, 2)); sheet.frustumCulled = false; flat.add(sheet);
   const vertexShader = "varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }";
   const make = (fragmentShader: string, more: object = {}) => new ShaderMaterial({ uniforms: { map: { value: null }, glow: { value: null }, px: { value: new Vector2() }, time: { value: 0 }, first: { value: 0 } }, vertexShader, fragmentShader, depthTest: false, depthWrite: false, blending: NoBlending, ...more });
@@ -21,7 +25,8 @@ export function createLook(renderer: WebGLRenderer) {
   renderer.autoClear = true;
   return {
     wet,
-    size(w: number, h: number) { full.setSize(w, h); wet.setSize(Math.ceil(w * 0.5), Math.ceil(h * 0.5)); steps.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 1)), Math.max(2, h >> (i + 1)))); },
+    /** The size to draw in, which is stretched over the whole canvas, and the size of the mirror in the road. */
+    size(w: number, h: number, which: keyof typeof sets, mw: number, mh: number) { ({ full, steps } = sets[which]); full.setSize(w, h); wet.setSize(mw, mh); steps.forEach((t, i) => t.setSize(Math.max(2, w >> (i + 2)), Math.max(2, h >> (i + 2)))); },
     draw(scene: Scene, camera: Camera, time: number) {
       renderer.setRenderTarget(full); renderer.render(scene, camera);
       let from = full; steps.forEach((t, i) => { down.uniforms.map.value = from.texture; down.uniforms.px.value.set(0.75 / t.width, 0.75 / t.height); down.uniforms.first.value = i ? 0 : 1; pass(down, t); from = t; });
@@ -31,16 +36,20 @@ export function createLook(renderer: WebGLRenderer) {
   };
 }
 
-/** Keeps the picture as sharp as the device can draw smoothly: down at once when frames are late, carefully back up. */
-export function createPace(least: number, start: number, most: number, apply: (ratio: number) => void) {
-  let ratio = Math.min(start, most), top = most, sum = 0, count = 0, good = 0, skip = 30;
+/** Keeps the drive smooth: less sharp at once when pictures come late, carefully back up when there is room again. */
+export function createPace(least: number, start: number, most: number, apply: () => void) {
+  let ratio = Math.min(start, most), top = most, sum = 0, count = 0, good = 0, skip = 10;
+  const to = (r: number) => { ratio = r; sum = count = good = 0; skip = 6; apply(); };
   return {
+    /** With the time since the last picture in ms, while the car moves. */
     tick(ms: number) {
-      if (ms > 200) return; if (skip > 0) { skip--; return; }
-      sum += ms; if (++count < 36) return; const mean = sum / count; sum = count = 0;
-      if (mean > 19.5 && ratio > least) { top = Math.max(least, ratio * 0.95); ratio = Math.max(least, ratio * (mean > 28 ? 0.7 : 0.85)); good = 0; skip = 12; apply(ratio); }
-      else if (mean < 17.6 && ratio < top - 0.01 && ++good > 3) { ratio = Math.min(top, ratio * 1.15); good = 0; skip = 12; apply(ratio); }
+      if (ms > 250 || ms <= 0) return; if (skip > 0) { skip--; return; } // the tab was away
+      sum += ms; if (++count < 24 && !(count >= 6 && sum / count > 30)) return; const mean = sum / count; sum = count = 0;
+      if (mean > 19.5 && ratio > least) { top = Math.max(least, ratio * 0.95); to(Math.max(least, ratio * (mean > 28 ? 0.72 : 0.86))); }
+      else if (mean < 17.6 && ratio < top - 0.01 && ++good > 6) to(Math.min(top, ratio * 1.12));
     },
+    /** A first guess from how long one picture took, so that the first scroll is smooth already. */
+    guess(ms: number) { if (ms > 9 && ratio > least) to(Math.max(least, ratio * Math.sqrt(9 / ms))); },
     get ratio() { return ratio; },
   };
 }

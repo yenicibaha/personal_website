@@ -76,7 +76,7 @@ const data = {
   const tube = document.querySelector<HTMLElement>(".tube")!;
   /** The bar belongs to the first part of the road. It goes off when the last of it leaves the window. */
   const bar = (first = false) => {
-    const off = scrollY > talk + innerHeight * 0.55 - 150; if (off === dark) return; dark = off;
+    const off = scrollY > talk + innerHeight * 0.55 - 150; if (off === dark) return; dark = off; engine?.hush();
     tube.classList.toggle("moves", !first && !still); tube.classList.toggle("off", off); tube.classList.toggle("on", !off); if (off && tube.contains(document.activeElement)) (document.activeElement as HTMLElement).blur();
   };
   const measure = () => {
