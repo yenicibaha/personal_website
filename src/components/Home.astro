@@ -72,6 +72,7 @@ const t = ui[lang];
             <h3><a href={r.url}>{r.name}</a></h3>
             <p>{r.text[lang]}</p>
             <p class="muted">{r.year} · {r.tech}</p>
+            {r.demo && <p><a href={r.demo}>{lang === "tr" ? "Canlı dene" : "Try it live"}</a></p>}
           </li>
         ))}
       </ul>
