@@ -30,8 +30,9 @@ export function createSteer({ gate, end, limit }: Options) {
   addEventListener("touchend", lift); addEventListener("touchcancel", lift);
   addEventListener("keydown", (e) => {
     const el = e.target as HTMLElement; if (e.altKey || e.ctrlKey || e.metaKey || el.closest?.("input, textarea, select, [contenteditable]")) return;
-    const page = innerHeight * 0.85, by = { ArrowDown: 120, ArrowUp: -120, PageDown: page, PageUp: -page, " ": el.closest?.("button, a") ? 0 : e.shiftKey ? -page : page }[e.key]; if (!by) return; stop(); if (!ours(by)) return;
+    const page = innerHeight * 0.85, by = { PageDown: page, PageUp: -page, " ": el.closest?.("button, a") ? 0 : e.shiftKey ? -page : page }[e.key]; if (!by) return; stop(); if (!ours(by)) return;
     e.preventDefault(); ask((alive ? want : scrollY) + by);
   });
-  return { /** Winds the page to a place by itself. Any touch, key or wheel takes over. */ glide(to: number, long: number, done: () => void) { stop(); alive = false; ride = { from: scrollY, to, start: performance.now(), long, done }; run(); } };
+  return { /** Leaves the page where it is, for another way of driving. */ rest() { stop(); finger = undefined; at = want = scrollY; },
+    /** Winds the page to a place by itself. Any touch, key or wheel takes over. */ glide(to: number, long: number, done: () => void) { stop(); alive = false; ride = { from: scrollY, to, start: performance.now(), long, done }; run(); } };
 }

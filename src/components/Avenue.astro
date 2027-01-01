@@ -54,6 +54,7 @@ const data = {
 
 <script>
   import { createEngine } from "../scripts/engine";
+  import { createPedal } from "../scripts/pedal";
   import { createSteer } from "../scripts/steer";
   const canvas = document.querySelector<HTMLCanvasElement>(".avenue")!, hit = document.querySelector<HTMLAnchorElement>(".hit")!, root = document.documentElement;
   const items = [...document.querySelectorAll<HTMLElement>(".drive li")], cards = items.map((li) => li.querySelector("article")!);
@@ -91,7 +92,8 @@ const data = {
       if (!still) {
         // what one pixel of the page is worth on the road, measured on the spot
         const limit = (y: number) => city!.limit(moment(y)) / Math.max(1e-6, (moment(y + 2) - moment(y - 2)) / 4), steer = createSteer({ gate: () => talk, end: () => root.scrollHeight - innerHeight, limit: (y) => Math.min(6000, limit(Math.min(y, root.scrollHeight - innerHeight - 3))) });
-        rewind.addEventListener("click", () => { city!.free(true); steer.glide(0, 8000, () => city!.free(false)); });
+        const pedal = createPedal({ top: (y) => Math.min(1100, limit(Math.max(3, Math.min(y, root.scrollHeight - innerHeight - 3)))), onStart: () => steer.rest() });
+        rewind.addEventListener("click", () => { pedal.stop(); city!.free(true); steer.glide(0, 8000, () => city!.free(false)); });
       } else rewind.addEventListener("click", () => scrollTo({ top: 0, behavior: "instant" }));
       rewind.hidden = false; let width = innerWidth;
       let from = scrollY; addEventListener("scroll", () => { bar(); city!.to(moment(scrollY)); engine!.scroll(scrollY - from); from = scrollY; }, { passive: true });

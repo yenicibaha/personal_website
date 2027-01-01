@@ -1,8 +1,8 @@
 // The Beetle's engine, made from scratch: an air-cooled flat four that purrs at 850 turns a minute while the car stands and
-// revs up through four gears as it gets faster. Going back sounds like a record wound back by hand, and quick turns back and
+// revs in proportion to its speed. Going back sounds like a record wound back by hand, and quick turns back and
 // forth like a DJ scratching it. Browsers allow sound after the first tap or key press, so it waits for one; the button in
 // the header switches it off for good.
-const KEY = "engine", RATE = 44100, FIRE = 50, IDLE = 850, TOP = 5400, GEARS = [9, 18, 29, 43]; // the speed at which each gear is full
+const KEY = "engine", RATE = 44100, FIRE = 50, IDLE = 850, TOP = 5400, FULL = 45; // the speed at which it turns fastest
 
 /** Sixteen turns of the crank, two cylinders firing each turn. Every cylinder is a little different, as in a real one. */
 export function strokes(ctx: BaseAudioContext) {
@@ -21,12 +21,8 @@ export function strokes(ctx: BaseAudioContext) {
   let mean = 0, top = 0; for (const v of out) mean += v / length; for (let i = 0; i < length; i++) { out[i] -= mean; top = Math.max(top, Math.abs(out[i])); } for (let i = 0; i < length; i++) out[i] /= top;
   return buffer;
 }
-/** Turns a minute for a speed, and the gear it is driven in. A gear is kept a little longer on the way down. */
-export function revs(v: number, gear: number) {
-  while (gear < GEARS.length - 1 && v > GEARS[gear]) gear++;
-  while (gear > 0 && v < GEARS[gear - 1] * 0.72) gear--;
-  return { gear, turns: Math.max(IDLE, Math.min(TOP + 200, IDLE * (gear ? 0.9 : 1) + (TOP - IDLE) * Math.min(1.04, v / GEARS[gear]))) };
-}
+/** Turns a minute for a speed, in direct proportion: faster is always higher, slower is always lower. */
+export const revs = (v: number) => IDLE + (TOP - IDLE) * Math.min(1, v / FULL);
 /** The pipes, the tin and the body, whose tones stay the same while the engine turns faster. */
 export function exhaust(ctx: BaseAudioContext, to: AudioNode) {
   const into = ctx.createGain(), cover = ctx.createBiquadFilter(), low = ctx.createBiquadFilter(); let last: AudioNode = into;
@@ -52,7 +48,7 @@ export function voice(ctx: BaseAudioContext) {
 }
 
 export function createEngine(button: HTMLButtonElement) {
-  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, gear = 0, shifted = -9, disc: AudioBufferSourceNode, wind: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9;
+  let ctx: AudioContext | undefined, gain: GainNode, source: AudioBufferSourceNode, pipe: ReturnType<typeof exhaust>, fan: OscillatorNode, whir: GainNode, pace = 0, disc: AudioBufferSourceNode, wind: GainNode, aah: AudioBuffer, on = true, calm = 0, way = 0, swung = -9, moved = 0, busy = 0, soft = -9;
   try { on = localStorage.getItem(KEY) !== "off"; } catch {}
   const show = () => { const live = on && ctx?.state === "running"; button.setAttribute("aria-pressed", String(live)); button.title = live ? button.dataset.on! : button.dataset.off!; };
   const HANDS = ["pointerup", "touchend", "keydown", "click"];
@@ -88,19 +84,19 @@ export function createEngine(button: HTMLButtonElement) {
     /** Metres a second, negative when going back. A standing car idles. */
     drive(speed: number, dt: number) {
       if (!ctx || ctx.state !== "running") return; const v = Math.abs(speed), now = ctx.currentTime; calm = v > 0.6 ? 0 : calm + dt; const quiet = calm > 0.35, ease = Math.min(1, Math.max(0, (now - soft) / 1.6)), back = speed < -0.6, hush = (now < busy ? 0.15 : 1) * (back ? ease ** 2 : 1);
-      const want = back ? 0 : Math.min(120, v), rises = want > pace; pace += (want - pace) * (1 - Math.exp(-dt / (rises ? 0.28 + (1 - ease) * 1.6 : 0.5))); if (pace < 0.15) pace = 0;
-      const r = revs(pace, gear); if (r.gear !== gear) { shifted = now; gear = r.gear; } const high = (r.turns - IDLE) / (TOP - IDLE), clutch = now - shifted < 0.13 && ease === 1 ? 0.45 : 1, load = rises && want - pace > 1 ? ease : 0;
-      source.playbackRate.setTargetAtTime(r.turns / 30 / FIRE, now, 0.09); pipe.cover.frequency.setTargetAtTime(560 + high * 1500 + load * 700 * clutch, now, 0.1);
-      gain.gain.setTargetAtTime((back ? 0.05 : 0.22 + high * 0.07 + load * 0.05) * clutch * hush, now, 0.08); fan.frequency.setTargetAtTime((r.turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
+      const want = back ? 0 : Math.min(120, v); pace += (want - pace) * (1 - Math.exp(-dt / 0.1)); if (pace < 0.15) pace = 0;
+      const turns = revs(pace), high = (turns - IDLE) / (TOP - IDLE), load = Math.min(1, Math.max(0, (want - pace) / 4));
+      source.playbackRate.setTargetAtTime(turns / 30 / FIRE, now, 0.05); pipe.cover.frequency.setTargetAtTime(560 + high * 1500 + load * 700, now, 0.1);
+      gain.gain.setTargetAtTime((back ? 0.05 : 0.22 + high * 0.07 + load * 0.05) * hush, now, 0.08); fan.frequency.setTargetAtTime((turns / 60) * 13, now, 0.1); whir.gain.setTargetAtTime(high * 0.022, now, 0.15);
       wind.gain.setTargetAtTime(!quiet && back ? (0.24 + Math.min(1, v / 45) * 0.14) * hush : 0, now, quiet ? 0.16 : 0.05); disc.playbackRate.setTargetAtTime(quiet ? 0.25 : 0.7 + Math.min(1, v / 45) * 1.7, now, 0.1); // a record that stops drops in pitch
     },
-    /** No scratch, no gear change and no winding for a moment: the bar opens and closes in silence. */
+    /** No scratch and no winding for a moment: the bar opens and closes in silence. */
     hush() { if (ctx) soft = ctx.currentTime; },
     /** How far the page has just moved. Two quick changes of direction in a row are a scratch. */
     scroll(by: number) {
       const at = performance.now() / 1000, d = Math.sign(by), pace = Math.abs(by) / Math.max(0.008, at - moved); moved = at; if (!d || Math.abs(by) < 3) return;
       if (way && d !== way) { const quick = at - swung < 0.65; swung = at; if (quick && ctx?.state === "running" && ctx.currentTime - soft > 1.6) stroke(d < 0, Math.min(1, pace / 6000)); } way = d;
     },
-    get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, turns: ctx ? Math.round(source.playbackRate.value * FIRE * 30) : 0, gear: gear + 1, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
+    get state() { return { ctx: ctx?.state ?? "none", gain: ctx ? gain.gain.value : 0, turns: ctx ? Math.round(source.playbackRate.value * FIRE * 30) : 0, wind: ctx ? wind.gain.value : 0, scratching: ctx ? ctx.currentTime < busy : false }; },
   };
 }
