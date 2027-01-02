@@ -8,5 +8,9 @@ export async function onRequest({ request }) {
   if (request.method !== "GET" && request.method !== "HEAD") return new Response(null, { status: 405 });
 
   // The game is static files: no cookies or other visitor headers are passed on.
-  return fetch(ORIGIN + url.pathname.slice(BASE.length) + url.search, { method: request.method, redirect: "manual" });
+  const answer = await fetch(ORIGIN + url.pathname.slice(BASE.length) + url.search, { method: request.method, redirect: "manual" });
+  const result = new Response(answer.body, answer);
+  // The game server marks its own address noindex, so only the address on this site is listed in search.
+  if (url.pathname === BASE + "/" && answer.ok) result.headers.delete("x-robots-tag");
+  return result;
 }
